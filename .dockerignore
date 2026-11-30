@@ -1,0 +1,11 @@
+.git
+.next
+node_modules
+studio-data
+public/uploads
+.vercel
+.env
+.env.*
+!.env.example
+npm-debug.log*
+tsconfig.tsbuildinfo

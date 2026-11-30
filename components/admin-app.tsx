@@ -1,0 +1,799 @@
+"use client";
+
+import Image from "next/image";
+import Link from "next/link";
+import { useCallback, useEffect, useMemo, useState, type FormEvent, type MouseEvent } from "react";
+import {
+  RiArrowRightUpLine,
+  RiBankLine,
+  RiCalendarLine,
+  RiImageAiLine,
+  RiLogoutBoxRLine,
+  RiPriceTag3Line,
+} from "@remixicon/react";
+import {
+  DashboardSidebar,
+  type DashboardNavItem,
+} from "@/components/application/dashboard/dashboard-sidebar";
+import { StatCards, type Stat } from "@/components/application/dashboard/stat-cards";
+import { Button, ButtonLink } from "@/components/base/buttons/button";
+import { Checkbox } from "@/components/base/checkbox/checkbox";
+import { FileUpload } from "@/components/base/file-upload/file-upload";
+import { Input } from "@/components/base/input/input";
+import {
+  Table,
+  TableBody,
+  TableCell,
+  TableColumn,
+  TableHeader,
+  TableRow,
+} from "@/components/base/table/table";
+import { Select, SelectItem } from "@/components/base/select/select";
+import { Textarea } from "@/components/base/textarea/textarea";
+import { formatKes } from "@/lib/format";
+import type {
+  Booking,
+  BookingStatus,
+  GalleryCategory,
+  GalleryItem,
+  StudioPackage,
+} from "@/lib/types";
+
+type StudioView = "overview" | "gallery" | "packages" | "bookings";
+type RequestFilter = "All requests" | "Session Booking" | "Print & Album Order";
+type AdminSession = { authenticated: boolean; setupRequired: boolean };
+type StudioData = {
+  gallery: GalleryItem[];
+  packages: StudioPackage[];
+  bookings: Booking[];
+};
+type ApiResult<T> = T & { error?: string };
+
+const categoryItems = ["Weddings", "Portraits", "Commercial", "Editorial"] as const;
+const statusItems = ["New", "Confirmed", "Completed", "Cancelled"] as const;
+const statusOptions = statusItems.map((status) => ({ id: status, label: status }));
+const requestFilters: RequestFilter[] = ["All requests", "Session Booking", "Print & Album Order"];
+
+const adminNavigation: DashboardNavItem[] = [
+  { key: "overview", label: "Overview", icon: RiBankLine, href: "#overview" },
+  { key: "gallery", label: "Photo gallery", icon: RiImageAiLine, href: "#gallery" },
+  { key: "packages", label: "Packages & prices", icon: RiPriceTag3Line, href: "#packages" },
+  { key: "bookings", label: "Bookings & orders", icon: RiCalendarLine, href: "#bookings" },
+];
+
+async function apiRequest<T>(url: string, init?: RequestInit): Promise<T> {
+  const response = await fetch(url, { cache: "no-store", ...init });
+  const data = await response.json() as ApiResult<T>;
+  if (!response.ok) throw new Error(data.error ?? `The request failed (${response.status}).`);
+  return data;
+}
+
+function AdminAuth({ setupRequired, onAuthenticated }: { setupRequired: boolean; onAuthenticated: () => void }) {
+  const [formError, setFormError] = useState("");
+  const [submitting, setSubmitting] = useState(false);
+
+  async function submit(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    const form = event.currentTarget;
+    const values = new FormData(form);
+    setSubmitting(true);
+    setFormError("");
+    try {
+      await apiRequest(
+        setupRequired ? "/api/admin/setup" : "/api/admin/login",
+        {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({
+            email: values.get("email"),
+            password: values.get("password"),
+            ...(setupRequired ? { setupCode: values.get("setupCode") } : {}),
+          }),
+        },
+      );
+      onAuthenticated();
+    } catch (error) {
+      setFormError(error instanceof Error ? error.message : "The admin request failed.");
+    } finally {
+      setSubmitting(false);
+    }
+  }
+
+  return (
+    <main className="flex min-h-screen items-center justify-center bg-background-full px-5 py-12">
+      <div className="grid w-full max-w-5xl overflow-hidden rounded-3xl border border-border-button-default bg-background-primary-default shadow-xl lg:grid-cols-[0.86fr_1.14fr]">
+        <div className="relative hidden min-h-[620px] flex-col justify-between overflow-hidden bg-editorial-ink p-10 text-text-white lg:flex">
+          <div className="flex items-center gap-3">
+            <span className="flex size-10 items-center justify-center rounded-full border border-text-white/50 font-editorial text-title-2-regular">A</span>
+            <span className="text-title-3-semibold tracking-[0.16em]">ALFIE</span>
+          </div>
+          <div className="relative z-10">
+            <p className="text-caption-1-medium text-text-white/65">Nakuru, Kenya</p>
+            <h1 className="mt-5 max-w-sm font-editorial text-display-3-regular leading-tight">
+              A studio for photographs with feeling.
+            </h1>
+          </div>
+          <p className="text-caption-1-regular text-text-white/60">Private studio workspace</p>
+          <div className="auth-image absolute inset-0 opacity-35" aria-hidden="true" />
+        </div>
+
+        <section className="flex flex-col justify-center px-6 py-10 sm:px-12 lg:px-14">
+          <Link href="/" className="text-caption-1-medium text-text-secondary hover:text-text-primary">← Back to the portfolio</Link>
+          <p className="mt-10 text-caption-1-semibold text-accent-700">
+            {setupRequired ? "One-time setup" : "Studio administration"}
+          </p>
+          <h2 className="mt-3 font-editorial text-title-1-regular text-text-primary sm:text-display-3-regular">
+            {setupRequired ? "Create your admin account." : "Welcome back."}
+          </h2>
+          <p className="mt-3 max-w-md text-body-regular leading-relaxed text-text-secondary">
+            {setupRequired
+              ? "Use the one-time setup code printed in the server terminal, then choose a secure studio password."
+              : "Sign in to update photographs, package prices, bookings and print orders."}
+          </p>
+
+          <form onSubmit={submit} className="mt-8 space-y-5">
+            {setupRequired && (
+              <Input
+                label="One-time setup code"
+                name="setupCode"
+                type="password"
+                placeholder="Paste the code from the server terminal"
+                autoComplete="one-time-code"
+                isRequired
+              />
+            )}
+            <Input label="Studio email" name="email" type="email" placeholder="you@alfiestudio.com" autoComplete="username" isRequired />
+            <Input
+              label="Password"
+              name="password"
+              type="password"
+              placeholder={setupRequired ? "At least 12 characters" : "Your password"}
+              autoComplete={setupRequired ? "new-password" : "current-password"}
+              minLength={setupRequired ? 12 : undefined}
+              isRequired
+            />
+            {formError && <p role="alert" className="rounded-xl bg-background-tertiary-error px-4 py-3 text-body-medium text-text-error-primary">{formError}</p>}
+            <Button type="submit" className="w-full" trailingIcon={RiArrowRightUpLine} disabled={submitting}>
+              {submitting ? "Please wait…" : setupRequired ? "Create admin account" : "Sign in"}
+            </Button>
+          </form>
+
+          {setupRequired && (
+            <p className="mt-6 text-caption-1-regular leading-relaxed text-text-tertiary">
+              The setup code is only available in the server terminal and can be used once.
+            </p>
+          )}
+        </section>
+      </div>
+    </main>
+  );
+}
+
+function StatusBadge({ status }: { status: BookingStatus }) {
+  const tone: Record<BookingStatus, string> = {
+    New: "bg-accent-100 text-accent-800",
+    Confirmed: "bg-background-secondary-default text-text-secondary",
+    Completed: "bg-background-secondary-default text-text-secondary",
+    Cancelled: "bg-status-rose-background text-status-rose-text",
+  };
+  return <span className={`inline-flex rounded-full px-2.5 py-1 text-caption-1-semibold ${tone[status]}`}>{status}</span>;
+}
+
+function OverviewPanel({ data }: { data: StudioData }) {
+  const outstanding = data.bookings.filter((booking) => booking.status === "New" || booking.status === "Confirmed");
+  const pipeline = outstanding.reduce((total, booking) => total + booking.totalKes, 0);
+  const stats: Stat[] = [
+    { icon: RiImageAiLine, label: "Published photographs", value: String(data.gallery.length), delta: "Live on portfolio", deltaColor: "neutral" },
+    { icon: RiPriceTag3Line, label: "Photography packages", value: String(data.packages.length), delta: "Priced in KES", deltaColor: "neutral" },
+    { icon: RiCalendarLine, label: "Bookings & orders", value: String(data.bookings.length), delta: `${outstanding.length} need attention`, deltaColor: outstanding.length ? "rose" : "neutral" },
+    { icon: RiBankLine, label: "Open enquiries", value: formatKes(pipeline), delta: "New and confirmed", deltaColor: "neutral" },
+  ];
+
+  return (
+    <div className="space-y-8">
+      <StatCards stats={stats} columns={4} className="gap-3" />
+      <section className="rounded-3xl border border-border-button-default bg-background-primary-default p-5 sm:p-7">
+        <div className="flex flex-wrap items-end justify-between gap-4">
+          <div>
+            <p className="text-caption-1-medium text-text-secondary">The latest from the studio</p>
+            <h3 className="mt-2 text-title-2-semibold text-text-primary">Recent enquiries</h3>
+          </div>
+          <a href="#bookings" className="text-body-medium text-accent-700">See all enquiries</a>
+        </div>
+        {data.bookings.length ? (
+          <div className="mt-5 divide-y divide-separator-border">
+            {data.bookings.slice(0, 5).map((booking) => (
+              <div key={booking.id} className="flex flex-wrap items-center justify-between gap-3 py-4">
+                <div>
+                  <p className="text-body-medium text-text-primary">{booking.clientName}</p>
+                  <p className="mt-1 text-caption-1-regular text-text-secondary">{booking.requestType} · {booking.category}</p>
+                </div>
+                <div className="flex items-center gap-4">
+                  <p className="text-body-medium text-text-primary">{formatKes(booking.totalKes)}</p>
+                  <StatusBadge status={booking.status} />
+                </div>
+              </div>
+            ))}
+          </div>
+        ) : (
+          <div className="mt-6 rounded-2xl bg-background-secondary-default px-5 py-8 text-center">
+            <p className="text-body-medium text-text-primary">Your inbox is quiet for now.</p>
+            <p className="mt-1 text-body-regular text-text-secondary">New bookings and print requests will appear here.</p>
+          </div>
+        )}
+      </section>
+    </div>
+  );
+}
+
+type GalleryDraft = {
+  title: string;
+  category: GalleryCategory;
+  location: string;
+  camera: string;
+  lens: string;
+  src: string;
+  featured: boolean;
+};
+
+const emptyGalleryDraft: GalleryDraft = {
+  title: "",
+  category: "Weddings",
+  location: "",
+  camera: "Hasselblad X2D 100C",
+  lens: "",
+  src: "",
+  featured: false,
+};
+
+function GalleryPanel({
+  gallery,
+  reload,
+  notify,
+}: {
+  gallery: GalleryItem[];
+  reload: () => Promise<void>;
+  notify: (message: string, isError?: boolean) => void;
+}) {
+  const [editingId, setEditingId] = useState<string | null>(null);
+  const [draft, setDraft] = useState<GalleryDraft>(emptyGalleryDraft);
+  const [saving, setSaving] = useState(false);
+
+  function edit(item: GalleryItem) {
+    setEditingId(item.id);
+    setDraft({
+      title: item.title,
+      category: item.category,
+      location: item.location,
+      camera: item.camera,
+      lens: item.lens,
+      src: item.src,
+      featured: item.featured,
+    });
+    document.getElementById("gallery-editor")?.scrollIntoView({ behavior: "smooth", block: "start" });
+  }
+
+  function reset() {
+    setEditingId(null);
+    setDraft(emptyGalleryDraft);
+  }
+
+  async function uploadImage(file: File) {
+    const formData = new FormData();
+    formData.set("file", file);
+    try {
+      const result = await apiRequest<{ src: string }>("/api/admin/upload", { method: "POST", body: formData });
+      setDraft((current) => ({ ...current, src: result.src }));
+      notify(`Uploaded ${file.name}. Save the photograph to publish it.`);
+    } catch (error) {
+      notify(error instanceof Error ? error.message : "The image could not be uploaded.", true);
+    }
+  }
+
+  async function savePhoto(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    setSaving(true);
+    try {
+      const method = editingId ? "PATCH" : "POST";
+      const endpoint = editingId ? `/api/admin/gallery/${encodeURIComponent(editingId)}` : "/api/admin/gallery";
+      await apiRequest(endpoint, { method, headers: { "Content-Type": "application/json" }, body: JSON.stringify(draft) });
+      await reload();
+      notify(editingId ? "Photograph details updated." : "Photograph published to the portfolio.");
+      reset();
+    } catch (error) {
+      notify(error instanceof Error ? error.message : "The photograph could not be saved.", true);
+    } finally {
+      setSaving(false);
+    }
+  }
+
+  async function deletePhoto(item: GalleryItem) {
+    if (!window.confirm(`Remove “${item.title}” from the portfolio?`)) return;
+    try {
+      await apiRequest(`/api/admin/gallery/${encodeURIComponent(item.id)}`, { method: "DELETE" });
+      await reload();
+      if (editingId === item.id) reset();
+      notify("Photograph removed from the portfolio.");
+    } catch (error) {
+      notify(error instanceof Error ? error.message : "The photograph could not be removed.", true);
+    }
+  }
+
+  return (
+    <div className="grid gap-6 xl:grid-cols-[0.8fr_1.2fr]">
+      <section id="gallery-editor" className="scroll-mt-6 rounded-3xl border border-border-button-default bg-background-primary-default p-5 sm:p-7">
+        <p className="text-caption-1-medium text-text-secondary">{editingId ? "Update a photograph" : "Add to the collection"}</p>
+        <h3 className="mt-2 text-title-2-semibold text-text-primary">{editingId ? "Edit image details" : "Publish a photograph"}</h3>
+        <form className="mt-6 space-y-5" onSubmit={savePhoto}>
+          <Input label="Photograph title" value={draft.title} onChange={(title) => setDraft((current) => ({ ...current, title }))} isRequired />
+          <Select
+            label="Collection"
+            selectedKey={draft.category}
+            onSelectionChange={(key) => key && setDraft((current) => ({ ...current, category: String(key) as GalleryCategory }))}
+            items={categoryItems.map((category) => ({ id: category, label: category }))}
+            className="w-full"
+            variant="comfortable"
+          >
+            {categoryItems.map((category) => <SelectItem key={category} id={category}>{category}</SelectItem>)}
+          </Select>
+          <div className="grid gap-4 sm:grid-cols-2">
+            <Input label="Location" value={draft.location} onChange={(location) => setDraft((current) => ({ ...current, location }))} />
+            <Input label="Camera" value={draft.camera} onChange={(camera) => setDraft((current) => ({ ...current, camera }))} />
+          </div>
+          <Input label="Lens and settings" value={draft.lens} onChange={(lens) => setDraft((current) => ({ ...current, lens }))} />
+          <Input
+            label="Image URL"
+            type="url"
+            inputDir="ltr"
+            placeholder="https://…"
+            value={draft.src.startsWith("/uploads/") ? "" : draft.src}
+            onChange={(src) => setDraft((current) => ({ ...current, src }))}
+            hint="Use a secure HTTPS link, or upload an image below."
+          />
+          <div>
+            <p className="mb-2 text-body-medium text-text-primary">Upload a replacement or new image</p>
+            <FileUpload
+              allowedExtensions={["jpg", "jpeg", "png", "webp", "avif"]}
+              maxBytes={8 * 1024 * 1024}
+              onUploadComplete={uploadImage}
+            />
+            {draft.src && (
+              <p className="mt-2 truncate text-caption-1-regular text-text-secondary" title={draft.src}>
+                Current image: {draft.src.split("/").pop()}
+              </p>
+            )}
+          </div>
+          <Checkbox
+            isSelected={draft.featured}
+            onChange={(featured) => setDraft((current) => ({ ...current, featured }))}
+          >
+            Feature this photograph in the home-page slideshow
+          </Checkbox>
+          <div className="flex flex-wrap gap-3 pt-1">
+            <Button type="submit" disabled={saving || !draft.src}>{saving ? "Saving…" : editingId ? "Save changes" : "Publish photograph"}</Button>
+            {editingId && <Button variant="secondary" onClick={reset}>Cancel</Button>}
+          </div>
+        </form>
+      </section>
+
+      <section>
+        <div className="flex flex-wrap items-end justify-between gap-3 pb-4">
+          <div>
+            <p className="text-caption-1-medium text-text-secondary">The public portfolio</p>
+            <h3 className="mt-2 text-title-2-semibold text-text-primary">{gallery.length} photographs</h3>
+          </div>
+          <p className="text-caption-1-regular text-text-tertiary">Select an image to edit or remove it.</p>
+        </div>
+        {gallery.length ? (
+          <div className="grid gap-4 sm:grid-cols-2 2xl:grid-cols-3">
+            {gallery.map((item) => (
+              <article key={item.id} className="overflow-hidden rounded-3xl border border-border-button-default bg-background-primary-default">
+                <div className="relative aspect-[4/3] bg-background-secondary-default">
+                  <Image src={item.src} alt={item.title} fill unoptimized sizes="(max-width: 700px) 100vw, 35vw" className="object-cover" />
+                  {item.featured && <span className="absolute left-3 top-3 rounded-full bg-background-primary-default/90 px-3 py-1 text-caption-1-semibold text-accent-800">Home page</span>}
+                </div>
+                <div className="p-4">
+                  <p className="text-caption-1-medium text-text-secondary">{item.category} · {item.location || "No location"}</p>
+                  <h4 className="mt-1 text-body-medium text-text-primary">{item.title}</h4>
+                  <div className="mt-4 flex gap-2">
+                    <Button size="small" variant="secondary" onClick={() => edit(item)}>Edit image</Button>
+                    <Button size="small" variant="danger" onClick={() => void deletePhoto(item)}>Remove</Button>
+                  </div>
+                </div>
+              </article>
+            ))}
+          </div>
+        ) : (
+          <p className="rounded-2xl bg-background-secondary-default px-5 py-10 text-center text-body-regular text-text-secondary">No photographs yet. Add the first image using the form.</p>
+        )}
+      </section>
+    </div>
+  );
+}
+
+function PackagesPanel({
+  packages,
+  setPackages,
+  notify,
+}: {
+  packages: StudioPackage[];
+  setPackages: (packages: StudioPackage[]) => void;
+  notify: (message: string, isError?: boolean) => void;
+}) {
+  const [saving, setSaving] = useState(false);
+
+  function updatePackage(id: string, update: Partial<StudioPackage>) {
+    setPackages(packages.map((item) => item.id === id ? { ...item, ...update } : item));
+  }
+
+  async function savePackages() {
+    setSaving(true);
+    try {
+      await apiRequest("/api/admin/packages", {
+        method: "PUT",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ packages }),
+      });
+      notify("Package details and KES prices saved.");
+    } catch (error) {
+      notify(error instanceof Error ? error.message : "Package prices could not be saved.", true);
+    } finally {
+      setSaving(false);
+    }
+  }
+
+  return (
+    <div className="space-y-5">
+      <div className="flex flex-wrap items-end justify-between gap-4">
+        <div>
+          <p className="text-caption-1-medium text-text-secondary">Straightforward, local pricing</p>
+          <h3 className="mt-2 text-title-2-semibold text-text-primary">Packages in Kenyan shillings</h3>
+        </div>
+        <Button onClick={() => void savePackages()} disabled={saving}>{saving ? "Saving…" : "Save all prices"}</Button>
+      </div>
+      <div className="grid gap-5 xl:grid-cols-3">
+        {packages.map((item) => (
+          <article key={item.id} className="space-y-5 rounded-3xl border border-border-button-default bg-background-primary-default p-5 sm:p-6">
+            <Input label="Package name" value={item.name} onChange={(name) => updatePackage(item.id, { name })} />
+            <Input label="Price (KES)" type="number" min={0} step={1000} value={String(item.priceKes)} onChange={(value) => updatePackage(item.id, { priceKes: Number(value) || 0 })} />
+            <Input label="Billing unit" value={item.unit} onChange={(unit) => updatePackage(item.id, { unit })} />
+            <Textarea label="Short description" rows={3} maxLength={240} value={item.description} onChange={(description) => updatePackage(item.id, { description })} />
+            <Textarea
+              label="What's included (one per line)"
+              rows={5}
+              maxLength={1600}
+              value={item.features.join("\n")}
+              onChange={(value) => updatePackage(item.id, { features: value.split("\n").slice(0, 12) })}
+            />
+            <Checkbox isSelected={item.featured} onChange={(featured) => updatePackage(item.id, { featured })}>
+              Highlight as the most popular package
+            </Checkbox>
+          </article>
+        ))}
+      </div>
+    </div>
+  );
+}
+
+function BookingsPanel({
+  bookings,
+  setBookings,
+  notify,
+}: {
+  bookings: Booking[];
+  setBookings: (bookings: Booking[]) => void;
+  notify: (message: string, isError?: boolean) => void;
+}) {
+  const [search, setSearch] = useState("");
+  const [statusFilter, setStatusFilter] = useState<BookingStatus | "All statuses">("All statuses");
+  const [requestFilter, setRequestFilter] = useState<RequestFilter>("All requests");
+  const [updatingId, setUpdatingId] = useState<string | null>(null);
+
+  const filteredBookings = useMemo(() => {
+    const query = search.trim().toLowerCase();
+    return bookings.filter((booking) => {
+      const matchesStatus = statusFilter === "All statuses" || booking.status === statusFilter;
+      const matchesType = requestFilter === "All requests" || booking.requestType === requestFilter;
+      const matchesQuery = !query || [
+        booking.clientName,
+        booking.clientEmail,
+        booking.packageName,
+        booking.category,
+        booking.notes,
+      ].join(" ").toLowerCase().includes(query);
+      return matchesStatus && matchesType && matchesQuery;
+    });
+  }, [bookings, requestFilter, search, statusFilter]);
+
+  async function updateStatus(booking: Booking, status: BookingStatus) {
+    if (booking.status === status) return;
+    setUpdatingId(booking.id);
+    try {
+      await apiRequest(`/api/admin/bookings/${encodeURIComponent(booking.id)}`, {
+        method: "PATCH",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ status }),
+      });
+      setBookings(bookings.map((item) => item.id === booking.id ? { ...item, status } : item));
+      notify(`Request marked ${status.toLowerCase()}.`);
+    } catch (error) {
+      notify(error instanceof Error ? error.message : "The request status could not be updated.", true);
+    } finally {
+      setUpdatingId(null);
+    }
+  }
+
+  function exportCsv() {
+    if (!filteredBookings.length) {
+      notify("There are no matching requests to export.", true);
+      return;
+    }
+    const columns: Array<keyof Booking> = ["id", "requestType", "category", "clientName", "clientEmail", "eventDate", "packageName", "totalKes", "status", "notes"];
+    const quote = (value: unknown) => `"${String(value ?? "").replaceAll("\"", "\"\"")}"`;
+    const csv = [
+      columns.join(","),
+      ...filteredBookings.map((booking) => columns.map((column) =>
+        quote(column === "totalKes" ? booking.totalKes : booking[column]),
+      ).join(",")),
+    ].join("\r\n");
+    const url = URL.createObjectURL(new Blob([csv], { type: "text/csv;charset=utf-8" }));
+    const anchor = document.createElement("a");
+    anchor.href = url;
+    anchor.download = `alfie-studio-requests-${new Date().toISOString().slice(0, 10)}.csv`;
+    anchor.click();
+    URL.revokeObjectURL(url);
+    notify("Filtered requests exported.");
+  }
+
+  return (
+    <section className="rounded-3xl border border-border-button-default bg-background-primary-default p-4 sm:p-6">
+      <div className="flex flex-col gap-4 border-b border-separator-border pb-5 lg:flex-row lg:items-end lg:justify-between">
+        <div>
+          <p className="text-caption-1-medium text-text-secondary">Client enquiries</p>
+          <h3 className="mt-2 text-title-2-semibold text-text-primary">Bookings & print orders</h3>
+          <p className="mt-1 text-body-regular text-text-secondary">{filteredBookings.length} of {bookings.length} requests</p>
+        </div>
+        <Button variant="secondary" onClick={exportCsv}>Export visible requests</Button>
+      </div>
+      <div className="grid gap-4 py-5 md:grid-cols-[1fr_auto_auto]">
+        <Input label="Search clients and notes" type="search" value={search} onChange={setSearch} placeholder="Name, email, package…" />
+        <Select
+          label="Request type"
+          selectedKey={requestFilter}
+          onSelectionChange={(key) => key && setRequestFilter(String(key) as RequestFilter)}
+          items={requestFilters.map((filter) => ({ id: filter, label: filter === "All requests" ? "All requests" : filter === "Session Booking" ? "Bookings" : "Print orders" }))}
+          variant="comfortable"
+          className="md:min-w-[180px]"
+        >
+          {requestFilters.map((filter) => (
+            <SelectItem key={filter} id={filter}>
+              {filter === "All requests" ? "All requests" : filter === "Session Booking" ? "Bookings" : "Print orders"}
+            </SelectItem>
+          ))}
+        </Select>
+        <Select
+          label="Status"
+          selectedKey={statusFilter}
+          onSelectionChange={(key) => key && setStatusFilter(String(key) as typeof statusFilter)}
+          items={[{ id: "All statuses", label: "All statuses" }, ...statusOptions]}
+          variant="comfortable"
+          className="md:min-w-[160px]"
+        >
+          {[{ id: "All statuses", label: "All statuses" }, ...statusOptions].map((item) => (
+            <SelectItem key={item.id} id={item.id}>{item.label}</SelectItem>
+          ))}
+        </Select>
+      </div>
+      <Table aria-label="Client bookings and orders" size="sm" containerClassName="rounded-2xl border border-border-button-default">
+        <TableHeader>
+          <TableColumn id="client" isRowHeader>Client</TableColumn>
+          <TableColumn id="request">Request</TableColumn>
+          <TableColumn id="package">Package and notes</TableColumn>
+          <TableColumn id="total">Total</TableColumn>
+          <TableColumn id="status">Status</TableColumn>
+        </TableHeader>
+        <TableBody
+          items={filteredBookings}
+          renderEmptyState={() => <div className="p-10 text-center text-body-regular text-text-secondary">No matching requests. New website enquiries will appear here.</div>}
+        >
+          {filteredBookings.map((booking) => (
+            <TableRow id={booking.id} key={booking.id}>
+              <TableCell>
+                <span className="block text-body-medium text-text-primary">{booking.clientName}</span>
+                <a className="mt-1 block text-caption-1-regular text-text-secondary hover:text-accent-700" href={`mailto:${booking.clientEmail}`}>{booking.clientEmail}</a>
+              </TableCell>
+              <TableCell>
+                <span className="block text-body-medium text-text-primary">{booking.requestType === "Session Booking" ? "Session" : "Print order"}</span>
+                <span className="mt-1 block text-caption-1-regular text-text-secondary">{booking.category} · {booking.eventDate}</span>
+              </TableCell>
+              <TableCell>
+                <span className="block max-w-[280px] truncate text-body-medium text-text-primary">{booking.packageName}</span>
+                <span className="mt-1 block max-w-[280px] truncate text-caption-1-regular text-text-secondary" title={booking.notes}>{booking.notes}</span>
+              </TableCell>
+              <TableCell>
+                <span className="whitespace-nowrap text-body-medium text-text-primary">{formatKes(booking.totalKes)}</span>
+              </TableCell>
+              <TableCell>
+                <Select
+                  aria-label={`Update status for ${booking.clientName}`}
+                  selectedKey={booking.status}
+                  onSelectionChange={(key) => key && void updateStatus(booking, String(key) as BookingStatus)}
+                  items={statusOptions}
+                  size="sm"
+                  className="min-w-[125px]"
+                >
+                  {statusOptions.map((item) => <SelectItem key={item.id} id={item.id}>{item.label}</SelectItem>)}
+                </Select>
+                {updatingId === booking.id && <span className="mt-1 block text-caption-1-regular text-text-tertiary">Saving…</span>}
+              </TableCell>
+            </TableRow>
+          ))}
+        </TableBody>
+      </Table>
+    </section>
+  );
+}
+
+function pageTitle(view: StudioView) {
+  return ({
+    overview: "Studio overview",
+    gallery: "Photo gallery",
+    packages: "Packages & prices",
+    bookings: "Bookings & orders",
+  })[view];
+}
+
+export function AdminApp() {
+  const [authState, setAuthState] = useState<"loading" | "setup" | "login" | "dashboard">("loading");
+  const [data, setData] = useState<StudioData>({ gallery: [], packages: [], bookings: [] });
+  const [activeView, setActiveView] = useState<StudioView>("overview");
+  const [notice, setNotice] = useState<{ message: string; error: boolean } | null>(null);
+  const [loadingData, setLoadingData] = useState(false);
+
+  const notify = useCallback((message: string, error = false) => {
+    setNotice({ message, error });
+  }, []);
+
+  const loadData = useCallback(async () => {
+    setLoadingData(true);
+    try {
+      const [galleryResult, packageResult, bookingResult] = await Promise.all([
+        apiRequest<{ gallery: GalleryItem[] }>("/api/admin/gallery"),
+        apiRequest<{ packages: StudioPackage[] }>("/api/admin/packages"),
+        apiRequest<{ bookings: Booking[] }>("/api/admin/bookings"),
+      ]);
+      setData({
+        gallery: galleryResult.gallery,
+        packages: packageResult.packages,
+        bookings: bookingResult.bookings,
+      });
+    } catch (error) {
+      notify(error instanceof Error ? error.message : "The studio dashboard could not be loaded.", true);
+      if (error instanceof Error && error.message.includes("Sign in")) setAuthState("login");
+    } finally {
+      setLoadingData(false);
+    }
+  }, [notify]);
+
+  useEffect(() => {
+    let active = true;
+    apiRequest<AdminSession>("/api/admin/session")
+      .then(async (session) => {
+        if (!active) return;
+        if (session.authenticated) {
+          setAuthState("dashboard");
+          await loadData();
+        } else {
+          setAuthState(session.setupRequired ? "setup" : "login");
+        }
+      })
+      .catch((error: unknown) => {
+        if (!active) return;
+        setAuthState("login");
+        notify(error instanceof Error ? error.message : "The admin service could not be reached.", true);
+      });
+    return () => {
+      active = false;
+    };
+  }, [loadData, notify]);
+
+  useEffect(() => {
+    function updateViewFromHash() {
+      const hash = window.location.hash.slice(1);
+      if (["overview", "gallery", "packages", "bookings"].includes(hash)) setActiveView(hash as StudioView);
+    }
+    updateViewFromHash();
+    window.addEventListener("hashchange", updateViewFromHash);
+    return () => window.removeEventListener("hashchange", updateViewFromHash);
+  }, []);
+
+  function onNavigationClick(event: MouseEvent<HTMLDivElement>) {
+    const target = event.target;
+    if (!(target instanceof Element)) return;
+    const link = target.closest<HTMLAnchorElement>("a[href^='#']");
+    const hash = link?.getAttribute("href")?.slice(1);
+    if (hash && ["overview", "gallery", "packages", "bookings"].includes(hash)) setActiveView(hash as StudioView);
+  }
+
+  async function signOut() {
+    try {
+      await apiRequest("/api/admin/session", { method: "DELETE" });
+      setAuthState("login");
+      setData({ gallery: [], packages: [], bookings: [] });
+      notify("You have signed out of the studio.");
+    } catch (error) {
+      notify(error instanceof Error ? error.message : "The studio session could not be closed.", true);
+    }
+  }
+
+  if (authState === "loading") {
+    return <main className="flex min-h-screen items-center justify-center bg-background-full text-body-medium text-text-secondary">Opening the studio workspace…</main>;
+  }
+  if (authState === "setup" || authState === "login") {
+    return <AdminAuth setupRequired={authState === "setup"} onAuthenticated={() => { setAuthState("dashboard"); void loadData(); }} />;
+  }
+
+  return (
+    <div className="min-h-screen bg-background-full" onClick={onNavigationClick}>
+      <div className="mx-auto flex max-w-[1760px] gap-5 p-3 sm:p-5">
+        <DashboardSidebar
+          fluid
+          flat
+          showThemeToggle={false}
+          selected={activeView}
+          items={adminNavigation}
+          studioSettings
+          onStudioNavigate={(href) => {
+            window.location.hash = href;
+          }}
+          className="sticky top-5 hidden h-[calc(100vh-40px)] shrink-0 self-start lg:flex"
+        />
+        <div className="min-w-0 flex-1">
+          <header className="flex flex-wrap items-center justify-between gap-4 rounded-3xl border border-border-button-default bg-background-primary-default px-5 py-4 sm:px-7">
+            <div className="flex items-center gap-4">
+              <Link href="/" className="flex size-10 items-center justify-center rounded-full bg-accent-100 font-editorial text-title-2-regular text-accent-800 lg:hidden" aria-label="Alfie Studio home">A</Link>
+              <div>
+                <p className="text-caption-1-regular text-text-secondary">Alfie Studio · Nakuru, Kenya</p>
+                <h1 className="mt-1 text-title-3-semibold text-text-primary">{pageTitle(activeView)}</h1>
+              </div>
+            </div>
+            <div className="flex items-center gap-2">
+              {loadingData && <span className="hidden text-caption-1-regular text-text-tertiary sm:inline">Refreshing studio data…</span>}
+              <ButtonLink href="/" variant="secondary" size="small" trailingIcon={RiArrowRightUpLine}>View portfolio</ButtonLink>
+              <Button variant="secondary" size="small" leadingIcon={RiLogoutBoxRLine} onClick={() => void signOut()} className="hidden sm:inline-flex">Sign out</Button>
+            </div>
+          </header>
+
+          <nav className="mt-4 flex gap-2 overflow-x-auto pb-1 lg:hidden" aria-label="Studio sections">
+            {adminNavigation.map((item) => (
+              <a
+                key={item.key}
+                href={item.href}
+                aria-current={activeView === item.key ? "page" : undefined}
+                className={`shrink-0 rounded-full px-4 py-2.5 text-body-medium ${activeView === item.key ? "bg-accent-600 text-text-white" : "bg-background-primary-default text-text-secondary"}`}
+              >
+                {item.label}
+              </a>
+            ))}
+            <Button variant="secondary" size="small" onClick={() => void signOut()}>Sign out</Button>
+          </nav>
+
+          {notice && (
+            <div role={notice.error ? "alert" : "status"} className={`mt-4 flex items-center justify-between gap-4 rounded-2xl border px-4 py-3 text-body-medium ${notice.error ? "border-status-rose-background bg-status-rose-background text-status-rose-text" : "border-border-button-default bg-background-primary-default text-text-primary"}`}>
+              <span>{notice.message}</span>
+              <Button size="small" variant="ghost" onClick={() => setNotice(null)}>Dismiss</Button>
+            </div>
+          )}
+
+          <main className="mt-5">
+            {activeView === "overview" && <OverviewPanel data={data} />}
+            {activeView === "gallery" && <GalleryPanel gallery={data.gallery} reload={loadData} notify={notify} />}
+            {activeView === "packages" && <PackagesPanel packages={data.packages} setPackages={(packages) => setData((current) => ({ ...current, packages }))} notify={notify} />}
+            {activeView === "bookings" && <BookingsPanel bookings={data.bookings} setBookings={(bookings) => setData((current) => ({ ...current, bookings }))} notify={notify} />}
+          </main>
+          <footer className="px-2 py-6 text-caption-1-regular text-text-tertiary">Studio workspace · Prices shown in KES</footer>
+        </div>
+      </div>
+    </div>
+  );
+}

@@ -1,0 +1,33 @@
+services:
+  studio:
+    build: .
+    restart: unless-stopped
+    init: true
+    ports:
+      - "3002:3000"
+    read_only: true
+    tmpfs:
+      - /tmp
+    cap_drop:
+      - ALL
+    security_opt:
+      - no-new-privileges:true
+    volumes:
+      - studio-data:/app/studio-data
+      - studio-uploads:/app/public/uploads
+      - next-cache:/app/.next/cache
+    healthcheck:
+      test:
+        - CMD
+        - node
+        - -e
+        - "fetch('http://127.0.0.1:3000/api/site').then((r) => process.exit(r.ok ? 0 : 1)).catch(() => process.exit(1))"
+      interval: 30s
+      timeout: 5s
+      retries: 3
+      start_period: 20s
+
+volumes:
+  studio-data:
+  studio-uploads:
+  next-cache:

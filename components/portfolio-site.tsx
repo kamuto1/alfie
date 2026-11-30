@@ -8,9 +8,9 @@ import {
   RiCameraLine,
   RiCloseLine,
   RiInstagramLine,
-  RiMailLine,
   RiMapPinLine,
   RiMenuLine,
+  RiWhatsappFill,
 } from "@remixicon/react";
 import { Button, ButtonLink } from "@/components/base/buttons/button";
 import { Checkbox } from "@/components/base/checkbox/checkbox";
@@ -19,8 +19,9 @@ import { Select, SelectItem } from "@/components/base/select/select";
 import { Textarea } from "@/components/base/textarea/textarea";
 import { HeroSlideshow } from "@/components/hero-slideshow";
 import { formatKes } from "@/lib/format";
+import { getWhatsAppHref } from "@/lib/whatsapp";
 import { seedAddOns, seedGallery, seedPackages, seedStudioSettings } from "@/lib/seed";
-import type { AddOn, Booking, GalleryCategory, GalleryItem, RequestType, StudioPackage, StudioSettings } from "@/lib/types";
+import type { AddOn, GalleryCategory, GalleryItem, RequestType, StudioPackage, StudioSettings } from "@/lib/types";
 
 const categories: Array<"All photographs" | GalleryCategory> = [
   "All photographs",
@@ -149,9 +150,6 @@ function BookingForm({
   const [category, setCategory] = useState<GalleryCategory>("Weddings");
   const [packageId, setPackageId] = useState(packages[0]?.id ?? "");
   const [selectedAddOns, setSelectedAddOns] = useState<string[]>([]);
-  const [submitting, setSubmitting] = useState(false);
-  const [errorMessage, setErrorMessage] = useState("");
-  const [confirmation, setConfirmation] = useState<Booking | null>(null);
 
   const selectedPackage = packages.find((item) => item.id === packageId) ?? packages[0];
   const availableRequestTypes: RequestType[] = [
@@ -165,67 +163,28 @@ function BookingForm({
     .filter((addOn) => selectedAddOns.includes(addOn.id))
     .reduce((total, addOn) => total + addOn.priceKes, 0);
 
-  async function submitBooking(event: FormEvent<HTMLFormElement>) {
+  function submitBooking(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     if (!selectedRequestType) return;
-    const form = event.currentTarget;
-    setSubmitting(true);
-    setErrorMessage("");
-    const formData = new FormData(form);
-    const payload = {
-      requestType: selectedRequestType,
-      category,
-      clientName: formData.get("clientName"),
-      clientEmail: formData.get("clientEmail"),
-      eventDate: formData.get("eventDate"),
-      packageId,
-      addOnIds: selectedAddOns,
-      notes: formData.get("notes"),
-    };
+    const formData = new FormData(event.currentTarget);
+    const selectedAddOnNames = seedAddOns
+      .filter((addOn) => selectedAddOns.includes(addOn.id))
+      .map((addOn) => `${addOn.name} (${formatKes(addOn.priceKes)})`);
+    const totalKes = (selectedPackage?.priceKes ?? 0) + addOnTotal;
+    const message = [
+      `Hello ${settings.profile.name}, I’d like to ${selectedRequestType === "Session Booking" ? "book a session" : "order prints or an album"}.`,
+      `Name: ${String(formData.get("clientName") ?? "").trim()}`,
+      `Email: ${String(formData.get("clientEmail") ?? "").trim()}`,
+      `Request: ${selectedRequestType}`,
+      `Category: ${category}`,
+      `Preferred date: ${String(formData.get("eventDate") ?? "").trim() || "Flexible"}`,
+      `Package: ${selectedPackage?.name ?? "Photography session"}`,
+      ...(selectedAddOnNames.length ? [`Extras: ${selectedAddOnNames.join(", ")}`] : []),
+      `Estimated total: ${formatKes(totalKes)}`,
+      `Details: ${String(formData.get("notes") ?? "").trim()}`,
+    ].join("\n");
 
-    try {
-      const response = await fetch("/api/bookings", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify(payload),
-      });
-      const result = await response.json() as { booking?: { id: string; status: Booking["status"]; totalKes: number }; error?: string };
-      if (!response.ok || !result.booking) throw new Error(result.error ?? "Your request could not be saved.");
-      setConfirmation({
-        ...payload,
-        id: result.booking.id,
-        clientName: String(payload.clientName),
-        clientEmail: String(payload.clientEmail),
-        eventDate: String(payload.eventDate || "Flexible"),
-        packageId,
-        packageName: selectedPackage?.name ?? "Photography session",
-        addOns: seedAddOns.filter((addOn) => selectedAddOns.includes(addOn.id)),
-        totalKes: result.booking.totalKes,
-        notes: String(payload.notes),
-        status: result.booking.status,
-        createdAt: Date.now(),
-      });
-      form.reset();
-      setSelectedAddOns([]);
-    } catch (error) {
-      setErrorMessage(error instanceof Error ? error.message : "The request could not be saved. Check your connection and try again.");
-    } finally {
-      setSubmitting(false);
-    }
-  }
-
-  if (confirmation) {
-    return (
-      <div className="rounded-3xl border border-border-button-default bg-background-primary-default p-7 sm:p-9" role="status">
-        <p className="text-caption-1-semibold text-accent-700">Your note is with the studio</p>
-        <h3 className="mt-4 font-editorial text-title-1-regular sm:text-display-3-regular">Thank you, {confirmation.clientName}.</h3>
-        <p className="mt-4 max-w-xl text-body-regular text-text-secondary">
-          We&apos;ve saved your {confirmation.requestType.toLowerCase()} for {confirmation.packageName}. The estimated total is {formatKes(confirmation.totalKes)}. Alfie will reply to {confirmation.clientEmail} within one working day.
-        </p>
-        <p className="mt-5 text-caption-1-medium text-text-tertiary">Reference {confirmation.id.slice(0, 8).toUpperCase()}</p>
-        <Button className="mt-7" variant="secondary" onClick={() => setConfirmation(null)}>Send another enquiry</Button>
-      </div>
-    );
+    window.location.assign(getWhatsAppHref(message));
   }
 
   if (availableRequestTypes.length === 0) {
@@ -235,12 +194,10 @@ function BookingForm({
         <h3 className="mt-4 font-editorial text-title-1-regular sm:text-display-3-regular">
           The studio is not taking new requests right now.
         </h3>
-        <p className="mt-4 text-body-regular text-text-secondary">
-          For questions, email{" "}
-          <a className="text-accent-700 underline" href={`mailto:${settings.profile.contactEmail}`}>
-            {settings.profile.contactEmail}
-          </a>.
-        </p>
+        <p className="mt-4 text-body-regular text-text-secondary">For questions, message the studio on WhatsApp.</p>
+        <a href={getWhatsAppHref(`Hello ${settings.profile.name}, I have a question about photography.`)} target="_blank" rel="noreferrer" className="mt-5 inline-flex items-center gap-2 text-body-medium text-accent-700">
+          <RiWhatsappFill className="size-5" aria-hidden /> Message on WhatsApp
+        </a>
       </div>
     );
   }
@@ -321,11 +278,11 @@ function BookingForm({
           <p className="text-title-2-semibold text-text-primary">{formatKes((selectedPackage?.priceKes ?? 0) + addOnTotal)}</p>
           <p className="mt-1 text-caption-1-regular text-text-tertiary">Final details confirmed personally by the studio.</p>
         </div>
-        <Button type="submit" size="medium" trailingIcon={RiArrowRightUpLine} disabled={submitting || packages.length === 0}>
-          {submitting ? "Sending your enquiry…" : "Send enquiry"}
+        <Button type="submit" size="medium" trailingIcon={RiWhatsappFill} disabled={packages.length === 0}>
+          Continue in WhatsApp
         </Button>
       </div>
-      {errorMessage && <p role="alert" className="rounded-xl bg-background-tertiary-error px-4 py-3 text-body-medium text-text-error-primary">{errorMessage}</p>}
+      <p className="text-caption-1-regular text-text-tertiary">WhatsApp will open with your details ready. Tap Send there to complete your enquiry.</p>
     </form>
   );
 }
@@ -521,7 +478,7 @@ export function PortfolioSite() {
                 </ul>
                 <div className="flex items-center justify-between gap-4 lg:flex-col lg:items-end">
                   <p className="text-title-2-semibold text-text-primary">{formatKes(item.priceKes)}</p>
-                  <a href="#contact" className="inline-flex items-center gap-2 text-body-medium text-accent-700">
+                  <a href={getWhatsAppHref(`Hello ${settings.profile.name}, I’d like to ask about ${item.name}.`)} target="_blank" rel="noreferrer" className="inline-flex items-center gap-2 text-body-medium text-accent-700">
                     Ask about this <RiArrowRightUpLine className="size-4" aria-hidden />
                   </a>
                 </div>
@@ -556,11 +513,11 @@ export function PortfolioSite() {
               Tell us what you&apos;re thinking.
             </h2>
             <p className="mt-6 max-w-md text-body-regular leading-relaxed text-text-secondary">
-              A date, a place, a small idea taking shape. Send a note and Alfie will get back to you within one working day.
+              Share a date, a place or a small idea taking shape. Send your enquiry to Alfie directly on WhatsApp.
             </p>
             <div className="mt-9 flex flex-col gap-4 border-t border-separator-border pt-6">
-              <a className="inline-flex items-center gap-3 text-body-medium text-text-primary" href={`mailto:${settings.profile.contactEmail}`}>
-                <RiMailLine className="size-5 text-accent-700" aria-hidden /> {settings.profile.contactEmail}
+              <a className="inline-flex items-center gap-3 text-body-medium text-text-primary" href={getWhatsAppHref(`Hello ${settings.profile.name}, I’d like to ask about a photography session.`)} target="_blank" rel="noreferrer">
+                <RiWhatsappFill className="size-5 text-accent-700" aria-hidden /> Message us on WhatsApp
               </a>
               {settings.profile.instagramUrl && (
                 <a className="inline-flex items-center gap-3 text-body-medium text-text-primary" href={settings.profile.instagramUrl} target="_blank" rel="noreferrer">
@@ -587,6 +544,16 @@ export function PortfolioSite() {
         </div>
       </footer>
 
+      <a
+        href={getWhatsAppHref(`Hello ${settings.profile.name}, I’d like to enquire about a photography session.`)}
+        target="_blank"
+        rel="noreferrer"
+        aria-label={`Chat with ${settings.profile.name} on WhatsApp`}
+        title="Chat on WhatsApp"
+        className="fixed bottom-5 right-5 z-40 inline-flex size-14 items-center justify-center rounded-full bg-whatsapp text-text-white shadow-xl transition-transform hover:-translate-y-0.5 hover:bg-whatsapp-hover focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-border-focus-ring focus-visible:ring-offset-2 sm:bottom-7 sm:right-7"
+      >
+        <RiWhatsappFill className="size-6" aria-hidden />
+      </a>
       {lightboxItem && <ImageLightbox item={lightboxItem} onClose={() => setLightboxItem(null)} />}
     </main>
   );

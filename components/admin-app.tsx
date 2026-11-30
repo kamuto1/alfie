@@ -218,7 +218,7 @@ function OverviewPanel({ data }: { data: StudioData }) {
         ) : (
           <div className="mt-6 rounded-2xl bg-background-secondary-default px-5 py-8 text-center">
             <p className="text-body-medium text-text-primary">Your inbox is quiet for now.</p>
-            <p className="mt-1 text-body-regular text-text-secondary">New bookings and print requests will appear here.</p>
+            <p className="mt-1 text-body-regular text-text-secondary">New website requests open in WhatsApp and are not saved in this dashboard.</p>
           </div>
         )}
       </section>
@@ -594,7 +594,7 @@ function BookingsPanel({
         </TableHeader>
         <TableBody
           items={filteredBookings}
-          renderEmptyState={() => <div className="p-10 text-center text-body-regular text-text-secondary">No matching requests. New website enquiries will appear here.</div>}
+          renderEmptyState={() => <div className="p-10 text-center text-body-regular text-text-secondary">No matching saved requests. New website enquiries open in WhatsApp.</div>}
         >
           {filteredBookings.map((booking) => (
             <TableRow id={booking.id} key={booking.id}>

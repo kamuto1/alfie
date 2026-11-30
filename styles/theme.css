@@ -24,6 +24,8 @@
 
   --color-editorial-ink: #090909;
   --color-editorial-paper: #ffffff;
+  --color-whatsapp: #25d366;
+  --color-whatsapp-hover: #20b958;
 
   /* ----- Accent ramp ---------------------------------------------------------
    * The CTA hue. Interactive/selection surfaces (primary button gradient,

@@ -1,21 +1,9 @@
 "use client";
 
 import Image from "next/image";
-import { useEffect, useState, useSyncExternalStore } from "react";
+import { useEffect, useState } from "react";
 import type { GalleryItem } from "@/lib/types";
 import { cx } from "@/utils/cx";
-
-const reducedMotionQuery = "(prefers-reduced-motion: reduce)";
-
-function subscribeToMotionPreference(onChange: () => void) {
-  const preference = window.matchMedia(reducedMotionQuery);
-  preference.addEventListener("change", onChange);
-  return () => preference.removeEventListener("change", onChange);
-}
-
-function getMotionPreference() {
-  return window.matchMedia(reducedMotionQuery).matches;
-}
 
 export function HeroSlideshow({
   gallery,
@@ -30,31 +18,21 @@ export function HeroSlideshow({
   ).slice(0, 4);
   const [activeIndex, setActiveIndex] = useState(0);
   const activeId = slides[activeIndex]?.id;
-  const [userPlaybackChoice, setUserPlaybackChoice] = useState<boolean | null>(null);
-  const prefersReducedMotion = useSyncExternalStore(
-    subscribeToMotionPreference,
-    getMotionPreference,
-    () => false,
-  );
-  const isPlaying = userPlaybackChoice ?? !prefersReducedMotion;
 
   useEffect(() => {
     if (activeId && onActiveChange) onActiveChange(activeId);
   }, [activeId, onActiveChange]);
 
   useEffect(() => {
-    if (slides.length < 2 || !isPlaying) return;
+    if (slides.length < 2) return;
     const timer = window.setInterval(() => {
       setActiveIndex((index) => (index + 1) % slides.length);
     }, 8500);
     return () => window.clearInterval(timer);
-  }, [isPlaying, slides.length]);
+  }, [slides.length]);
 
   return (
-    <div className={cx(
-      "hero-visual absolute inset-0 overflow-hidden bg-background-secondary-default lg:order-2 lg:relative lg:inset-auto lg:h-auto lg:w-[54%]",
-      isPlaying && "hero-motion-enabled",
-    )}>
+    <div className="hero-visual hero-motion-enabled absolute inset-0 overflow-hidden bg-background-secondary-default lg:order-2 lg:relative lg:inset-auto lg:h-auto lg:w-[54%]">
       {slides.map((slide, index) => (
         <Image
           key={slide.id}
@@ -76,17 +54,6 @@ export function HeroSlideshow({
           <span className="mx-1 text-text-white/35">/</span>
           {String(slides.length).padStart(2, "0")}
         </span>
-        {slides.length > 1 && (
-          <button
-            type="button"
-            aria-label={isPlaying ? "Pause slideshow" : "Play slideshow"}
-            aria-pressed={isPlaying}
-            onClick={() => setUserPlaybackChoice(!isPlaying)}
-            className="rounded-full border border-text-white/40 bg-editorial-ink/25 px-3 py-1.5 text-caption-1-medium text-text-white backdrop-blur-sm transition-colors hover:bg-editorial-ink/50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-border-focus-ring"
-          >
-            {isPlaying ? "Pause" : "Play"}
-          </button>
-        )}
         {slides.length > 1 && (
           <div className="flex items-center gap-2" role="group" aria-label="Choose a featured photograph">
             {slides.map((slide, index) => (

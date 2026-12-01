@@ -5,7 +5,7 @@ export function jsonError(message: string, status: number) {
 }
 
 export function unauthorized() {
-  return jsonError("Sign in to manage the Alfie studio.", 401);
+  return jsonError("Sign in to manage the Pix by Craft studio.", 401);
 }
 
 export async function parseJson(request: Request) {

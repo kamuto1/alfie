@@ -7,7 +7,15 @@ import type { GalleryCategory, GalleryItem } from "@/lib/types";
 
 export const runtime = "nodejs";
 
-const categories: GalleryCategory[] = ["Weddings", "Portraits", "Commercial", "Editorial"];
+const categories: GalleryCategory[] = [
+  "Portraits",
+  "Birthday Shoots",
+  "Weddings",
+  "Graduation",
+  "Studio Shoots",
+  "Outdoor Shoots",
+  "Art by Alfie",
+];
 const validImageSource = (value: string) =>
   /^\/uploads\/[a-zA-Z0-9._-]+$/.test(value) || /^https:\/\//i.test(value);
 

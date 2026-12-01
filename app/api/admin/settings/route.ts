@@ -40,6 +40,8 @@ export async function PUT(request: NextRequest) {
       || profile.location.trim().length > 120
       || typeof profile.instagramUrl !== "string"
       || profile.instagramUrl.length > 300
+      || typeof profile.facebookUrl !== "string"
+      || profile.facebookUrl.length > 300
       || !isRecord(bookingAvailability)
       || typeof bookingAvailability.sessionBookings !== "boolean"
       || typeof bookingAvailability.printOrders !== "boolean"
@@ -59,12 +61,27 @@ export async function PUT(request: NextRequest) {
       ) return jsonError("Use a secure instagram.com profile link or leave it blank.", 400);
     }
 
+    const facebookUrl = profile.facebookUrl.trim();
+    if (facebookUrl) {
+      let parsedUrl: URL;
+      try {
+        parsedUrl = new URL(facebookUrl);
+      } catch {
+        return jsonError("Enter a valid Facebook profile link or leave it blank.", 400);
+      }
+      if (
+        parsedUrl.protocol !== "https:"
+        || !["facebook.com", "www.facebook.com"].includes(parsedUrl.hostname)
+      ) return jsonError("Use a secure facebook.com profile link or leave it blank.", 400);
+    }
+
     const settings: StudioSettings = {
       profile: {
         name: profile.name.trim(),
         contactEmail: profile.contactEmail.trim().toLowerCase(),
         location: profile.location.trim(),
         instagramUrl,
+        facebookUrl,
       },
       bookingAvailability: {
         sessionBookings: bookingAvailability.sessionBookings,

@@ -151,6 +151,14 @@ export function StudioSettingsPageContent({
             placeholder="https://instagram.com/yourstudio"
             maxLength={300}
           />
+          <Input
+            label="Facebook profile URL"
+            type="url"
+            value={settings.profile.facebookUrl ?? ""}
+            onChange={(value) => updateProfile("facebookUrl", value)}
+            placeholder="https://facebook.com/yourstudio"
+            maxLength={300}
+          />
         </>
       ) : (
         <>

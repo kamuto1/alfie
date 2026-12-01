@@ -1,15 +1,22 @@
 "use client";
 
 import Image from "next/image";
-import { useEffect, useMemo, useState, type FormEvent } from "react";
+import { useEffect, useMemo, useState, type CSSProperties, type FormEvent } from "react";
 import {
   RiArrowDownLine,
+  RiArrowLeftLine,
+  RiArrowRightLine,
   RiArrowRightUpLine,
   RiCameraLine,
   RiCloseLine,
+  RiFacebookCircleFill,
   RiInstagramLine,
+  RiMailLine,
   RiMapPinLine,
   RiMenuLine,
+  RiPaletteLine,
+  RiPhoneLine,
+  RiSparklingLine,
   RiWhatsappFill,
 } from "@remixicon/react";
 import { Button, ButtonLink } from "@/components/base/buttons/button";
@@ -22,54 +29,120 @@ import { formatKes } from "@/lib/format";
 import { getWhatsAppHref } from "@/lib/whatsapp";
 import { seedAddOns, seedGallery, seedPackages, seedStudioSettings } from "@/lib/seed";
 import type { AddOn, GalleryCategory, GalleryItem, RequestType, StudioPackage, StudioSettings } from "@/lib/types";
+import { cx } from "@/utils/cx";
 
-const categories: Array<"All photographs" | GalleryCategory> = [
-  "All photographs",
-  "Weddings",
+const photoCategories: GalleryCategory[] = [
   "Portraits",
-  "Commercial",
-  "Editorial",
+  "Birthday Shoots",
+  "Weddings",
+  "Graduation",
+  "Studio Shoots",
+  "Outdoor Shoots",
 ];
+
+const artCategory: GalleryCategory = "Art by Alfie";
+const galleryFilters: Array<"All work" | GalleryCategory> = ["All work", ...photoCategories];
+const INITIAL_VISIBLE = 18;
+
+const collectionCovers: Partial<Record<GalleryCategory, string>> = {
+  Portraits: "frame-010",
+  "Birthday Shoots": "frame-031",
+  Weddings: "frame-081",
+  Graduation: "frame-068",
+  "Studio Shoots": "frame-006",
+  "Outdoor Shoots": "frame-054",
+};
+const studioShotId = "frame-032";
+
+type HeroPalette = { tint: string; tintDeep: string; accent: string; accentSoft: string };
+const heroPalettes: Record<string, HeroPalette> = {
+  "frame-011": { tint: "#661518", tintDeep: "#370b0d", accent: "#e56166", accentSoft: "#f2b0b2" },
+  "frame-073": { tint: "#186240", tintDeep: "#0d3522", accent: "#61e5a8", accentSoft: "#b0f2d3" },
+  "frame-030": { tint: "#793e11", tintDeep: "#432209", accent: "#e59a61", accentSoft: "#f2cdb0" },
+  "frame-026": { tint: "#355d19", tintDeep: "#1c300d", accent: "#98e561", accentSoft: "#ccf2b0" },
+};
+const fallbackPalette: HeroPalette = { tint: "#3a2a1c", tintDeep: "#211610", accent: "#d8b48a", accentSoft: "#ecd7bd" };
+
+const categoryBlurbs: Partial<Record<GalleryCategory, string>> = {
+  Portraits: "Quiet, confident frames of who you are.",
+  "Birthday Shoots": "Cake, colour and a reason to celebrate.",
+  Weddings: "The vows, the people, the whole story.",
+  Graduation: "The cap, the gown, the hard work paid off.",
+  "Studio Shoots": "Clean light and backdrops, fully styled.",
+  "Outdoor Shoots": "Golden hour, open air, real places.",
+};
 
 const testimonials = [
   {
-    quote: "Alfie captured every moment of our day without ever making us feel rushed. Every photo looks clean, warm, and true to how the day felt.",
+    quote: "Pix by Craft made our wedding day feel effortless. Every frame is warm, honest and completely us.",
     author: "Mercy Oduor",
-    occasion: "A wedding in Nakuru",
+    occasion: "A wedding",
   },
   {
-    quote: "Working with Alfie for our brand campaign was effortless from start to finish. Clear pricing, fast communication, and images we use everywhere.",
+    quote: "My graduation shoot was quick and fun, and the photos arrived before I even asked. Everyone keeps asking who took them.",
     author: "Maureen Mijide",
-    occasion: "A brand story",
+    occasion: "A graduation session",
   },
   {
-    quote: "My portrait session felt easy and natural. The prints and digital gallery came back quickly and looked even better than I hoped.",
+    quote: "The birthday studio session was such a good idea. The cake, the lights, the whole set — we still use those photos everywhere.",
     author: "Peace",
-    occasion: "A portrait session",
+    occasion: "A birthday shoot",
   },
 ];
 
-function PublicHeader({ studioName }: { studioName: string }) {
+function Wordmark({ studioName, light = false }: { studioName: string; light?: boolean }) {
+  return (
+    <a href="#" className="group flex items-center gap-3" aria-label={`${studioName} home`}>
+      <span
+        className={cx(
+          "flex size-10 items-center justify-center rounded-full border font-editorial text-title-2-regular transition-colors",
+          light ? "border-text-white/50 text-text-white" : "border-border-button-default text-text-primary",
+        )}
+      >
+        P
+      </span>
+      <span className="flex flex-col leading-none">
+        <span className={cx("text-title-3-semibold tracking-[0.16em]", light ? "text-text-white" : "text-text-primary")}>
+          {studioName.toLocaleUpperCase()}
+        </span>
+        <span className={cx("mt-1.5 text-caption-1-medium tracking-[0.18em]", light ? "text-text-white/60" : "text-text-tertiary")}>
+          ART BY ALFIE
+        </span>
+      </span>
+    </a>
+  );
+}
+
+function PublicHeader({ settings }: { settings: StudioSettings }) {
   const [menuOpen, setMenuOpen] = useState(false);
+  const links: Array<[string, string]> = [
+    ["Selected work", "#work"],
+    ["Collections", "#collections"],
+    ["Art by Alfie", "#art"],
+    ["The studio", "#studio"],
+    ["Investment", "#investment"],
+    ["Contact", "#contact"],
+  ];
 
   return (
-    <header className="absolute inset-x-0 top-0 z-30 px-5 pt-5 text-text-white sm:px-10 sm:pt-8 lg:px-16">
+    <header className="absolute inset-x-0 top-0 z-30 px-5 pt-5 text-text-white sm:px-10 sm:pt-7 lg:px-16">
       <div className="mx-auto flex max-w-[1600px] items-center justify-between gap-6">
-        <a href="#" className="group flex items-center gap-3" aria-label={`${studioName} home`}>
-          <span className="flex size-10 items-center justify-center rounded-full border border-text-white/50 font-editorial text-title-2-regular">A</span>
-          <span className="text-title-3-semibold tracking-[0.16em]">{studioName.toLocaleUpperCase()}</span>
-        </a>
+        <Wordmark studioName={settings.profile.name} light />
 
-        <nav className="hidden items-center gap-8 text-body-medium text-text-white/90 lg:flex">
-          <a className="nav-link" href="#work">Selected work</a>
-          <a className="nav-link" href="#studio">The studio</a>
-          <a className="nav-link" href="#investment">Investment</a>
-          <a className="nav-link" href="#contact">Contact</a>
+        <nav className="hidden items-center gap-7 text-body-medium text-text-white/85 xl:flex">
+          {links.slice(0, 5).map(([label, href]) => (
+            <a className="nav-link" href={href} key={href}>{label}</a>
+          ))}
         </nav>
 
         <div className="hidden items-center gap-4 sm:flex">
-          <a className="text-body-medium text-text-white/80 transition-colors hover:text-text-white" href="/admin">Studio admin</a>
-          <ButtonLink href="#contact" variant="secondary" trailingIcon={RiArrowRightUpLine} className="border-text-white/40 bg-text-white/10 text-text-white hover:bg-text-white/20 hover:text-text-white">
+          <a className="text-caption-1-medium text-text-white/65 transition-colors hover:text-text-white" href="/admin">Studio admin</a>
+          <ButtonLink
+            href="#contact"
+            variant="secondary"
+            trailingIcon={RiArrowRightUpLine}
+            className="border-text-white/40 bg-text-white/10 text-text-white hover:bg-text-white/20 hover:text-text-white"
+          >
             Plan a session
           </ButtonLink>
         </div>
@@ -87,13 +160,7 @@ function PublicHeader({ studioName }: { studioName: string }) {
 
       {menuOpen && (
         <nav className="mx-auto mt-4 flex max-w-[1600px] flex-col gap-1 rounded-2xl border border-text-white/15 bg-background-full/95 p-3 text-text-primary shadow-xl backdrop-blur-md sm:hidden">
-          {[
-            ["Selected work", "#work"],
-            ["The studio", "#studio"],
-            ["Investment", "#investment"],
-            ["Contact", "#contact"],
-            ["Studio admin", "/admin"],
-          ].map(([label, href]) => (
+          {[...links, ["Studio admin", "/admin"]].map(([label, href]) => (
             <a key={href} href={href} onClick={() => setMenuOpen(false)} className="rounded-xl px-4 py-3 text-body-medium hover:bg-background-secondary-default">
               {label}
             </a>
@@ -104,50 +171,98 @@ function PublicHeader({ studioName }: { studioName: string }) {
   );
 }
 
-function ImageLightbox({ item, onClose }: { item: GalleryItem; onClose: () => void }) {
+function ImageLightbox({
+  items,
+  startIndex,
+  onClose,
+}: {
+  items: GalleryItem[];
+  startIndex: number;
+  onClose: () => void;
+}) {
+  const [index, setIndex] = useState(startIndex);
+  const item = items[index];
+
   useEffect(() => {
     function onKeyDown(event: KeyboardEvent) {
       if (event.key === "Escape") onClose();
+      if (event.key === "ArrowRight" && items.length > 1) setIndex((current) => (current + 1) % items.length);
+      if (event.key === "ArrowLeft" && items.length > 1) setIndex((current) => (current - 1 + items.length) % items.length);
     }
     window.addEventListener("keydown", onKeyDown);
-    return () => window.removeEventListener("keydown", onKeyDown);
-  }, [onClose]);
+    const previousOverflow = document.body.style.overflow;
+    document.body.style.overflow = "hidden";
+    return () => {
+      window.removeEventListener("keydown", onKeyDown);
+      document.body.style.overflow = previousOverflow;
+    };
+  }, [items.length, onClose]);
+
+  if (!item) return null;
 
   return (
     <div
       role="dialog"
       aria-modal="true"
       aria-label={item.title}
-      className="fixed inset-0 z-50 flex items-center justify-center bg-editorial-ink/95 p-5 text-text-white"
+      className="fixed inset-0 z-50 flex items-center justify-center bg-editorial-ink/95 p-4 text-text-white sm:p-8"
       onClick={onClose}
     >
-      <Button
-        variant="secondary"
-        iconOnly
-        leadingIcon={RiCloseLine}
-        aria-label="Close photograph"
-        className="absolute right-5 top-5 border-text-white/20 bg-text-white/10 text-text-white hover:bg-text-white/20 hover:text-text-white"
-        onClick={onClose}
-      />
-      <div className="relative flex h-[82vh] w-full max-w-6xl flex-col items-center justify-center gap-5" onClick={(event) => event.stopPropagation()}>
-        <div className="relative min-h-0 flex-1 w-full">
-          <Image src={item.src} alt={item.title} fill unoptimized sizes="90vw" className="object-contain" />
+      <div className="absolute inset-x-4 top-4 z-10 flex items-center justify-between sm:inset-x-8 sm:top-6">
+        <p className="text-caption-1-medium text-text-white/70">
+          {String(index + 1).padStart(2, "0")} <span className="text-text-white/35">/</span> {String(items.length).padStart(2, "0")}
+        </p>
+        <Button
+          variant="secondary"
+          iconOnly
+          leadingIcon={RiCloseLine}
+          aria-label="Close photograph"
+          className="border-text-white/20 bg-text-white/10 text-text-white hover:bg-text-white/20 hover:text-text-white"
+          onClick={onClose}
+        />
+      </div>
+
+      <div
+        className="relative flex h-[84vh] w-full max-w-6xl flex-col items-center justify-center gap-4"
+        onClick={(event) => event.stopPropagation()}
+      >
+        <div className="relative min-h-0 w-full flex-1">
+          <Image src={item.src} alt={item.title} fill unoptimized sizes="92vw" className="object-contain" />
         </div>
-        <p className="text-body-medium text-text-white/75">{item.title} · {item.location}</p>
+        <div className="flex w-full flex-wrap items-center justify-between gap-3 px-1">
+          <div>
+            <p className="font-editorial text-title-2-regular">{item.title}</p>
+            <p className="mt-1 text-caption-1-medium text-text-white/60">{item.category} · {item.location}</p>
+          </div>
+          {items.length > 1 && (
+            <div className="flex items-center gap-2">
+              <Button
+                variant="secondary"
+                iconOnly
+                leadingIcon={RiArrowLeftLine}
+                aria-label="Previous photograph"
+                className="border-text-white/20 bg-text-white/10 text-text-white hover:bg-text-white/20 hover:text-text-white"
+                onClick={() => setIndex((current) => (current - 1 + items.length) % items.length)}
+              />
+              <Button
+                variant="secondary"
+                iconOnly
+                leadingIcon={RiArrowRightLine}
+                aria-label="Next photograph"
+                className="border-text-white/20 bg-text-white/10 text-text-white hover:bg-text-white/20 hover:text-text-white"
+                onClick={() => setIndex((current) => (current + 1) % items.length)}
+              />
+            </div>
+          )}
+        </div>
       </div>
     </div>
   );
 }
 
-function BookingForm({
-  packages,
-  settings,
-}: {
-  packages: StudioPackage[];
-  settings: StudioSettings;
-}) {
+function BookingForm({ packages, settings }: { packages: StudioPackage[]; settings: StudioSettings }) {
   const [requestType, setRequestType] = useState<RequestType>("Session Booking");
-  const [category, setCategory] = useState<GalleryCategory>("Weddings");
+  const [category, setCategory] = useState<GalleryCategory>("Portraits");
   const [packageId, setPackageId] = useState(packages[0]?.id ?? "");
   const [selectedAddOns, setSelectedAddOns] = useState<string[]>([]);
 
@@ -156,9 +271,7 @@ function BookingForm({
     ...(settings.bookingAvailability.sessionBookings ? ["Session Booking" as const] : []),
     ...(settings.bookingAvailability.printOrders ? ["Print & Album Order" as const] : []),
   ];
-  const selectedRequestType = availableRequestTypes.includes(requestType)
-    ? requestType
-    : availableRequestTypes[0];
+  const selectedRequestType = availableRequestTypes.includes(requestType) ? requestType : availableRequestTypes[0];
   const addOnTotal = seedAddOns
     .filter((addOn) => selectedAddOns.includes(addOn.id))
     .reduce((total, addOn) => total + addOn.priceKes, 0);
@@ -204,14 +317,17 @@ function BookingForm({
 
   return (
     <form onSubmit={submitBooking} className="space-y-6 rounded-3xl border border-border-button-default bg-background-primary-default p-5 sm:p-8">
-      <div className="grid gap-2 rounded-full bg-background-secondary-default p-1 sm:grid-cols-2" role="group" aria-label="Request type">
+      <div className="grid gap-2 rounded-2xl bg-background-secondary-default p-1 sm:grid-cols-2 sm:rounded-full" role="group" aria-label="Request type">
         {availableRequestTypes.map((type) => (
           <button
             key={type}
             type="button"
             aria-pressed={selectedRequestType === type}
             onClick={() => setRequestType(type)}
-            className={`rounded-full px-4 py-3 text-body-medium transition-colors focus-visible:ring-2 focus-visible:ring-border-focus-ring ${selectedRequestType === type ? "bg-background-primary-default text-text-primary shadow-sm" : "text-text-secondary"}`}
+            className={cx(
+              "rounded-xl px-4 py-3 text-body-medium transition-colors focus-visible:ring-2 focus-visible:ring-border-focus-ring sm:rounded-full",
+              selectedRequestType === type ? "bg-background-primary-default text-text-primary shadow-sm" : "text-text-secondary",
+            )}
           >
             {type === "Session Booking" ? "Book a session" : "Order prints"}
           </button>
@@ -225,11 +341,11 @@ function BookingForm({
           label="What are we photographing?"
           selectedKey={category}
           onSelectionChange={(key) => key && setCategory(String(key) as GalleryCategory)}
-          items={categories.slice(1).map((item) => ({ id: item, label: item }))}
+          items={photoCategories.map((item) => ({ id: item, label: item }))}
           className="w-full"
           variant="comfortable"
         >
-          {categories.slice(1).map((item) => <SelectItem key={item} id={item}>{item}</SelectItem>)}
+          {photoCategories.map((item) => <SelectItem key={item} id={item}>{item}</SelectItem>)}
         </Select>
         <Input label="Preferred date" name="eventDate" type="date" min={new Date().toISOString().slice(0, 10)} />
         <Select
@@ -291,9 +407,13 @@ export function PortfolioSite() {
   const [gallery, setGallery] = useState(seedGallery);
   const [packages, setPackages] = useState(seedPackages);
   const [settings, setSettings] = useState(seedStudioSettings);
-  const [selectedCategory, setSelectedCategory] = useState<(typeof categories)[number]>("All photographs");
-  const [lightboxItem, setLightboxItem] = useState<GalleryItem | null>(null);
+  const [selectedCategory, setSelectedCategory] = useState<(typeof galleryFilters)[number]>("All work");
+  const [visibleCount, setVisibleCount] = useState(INITIAL_VISIBLE);
+  const [lightbox, setLightbox] = useState<{ items: GalleryItem[]; index: number } | null>(null);
   const [siteError, setSiteError] = useState("");
+  const [heroSlideId, setHeroSlideId] = useState<string | null>(
+    () => seedGallery.find((item) => item.featured && item.category !== artCategory)?.id ?? null,
+  );
 
   useEffect(() => {
     const controller = new AbortController();
@@ -319,76 +439,194 @@ export function PortfolioSite() {
     return () => controller.abort();
   }, []);
 
-  const filteredGallery = useMemo(
-    () => selectedCategory === "All photographs"
-      ? gallery
-      : gallery.filter((item) => item.category === selectedCategory),
-    [gallery, selectedCategory],
+  const heroIds = useMemo(
+    () => gallery.filter((item) => item.featured && item.category !== artCategory).slice(0, 4).map((item) => item.id),
+    [gallery],
   );
+  const reservedIds = useMemo(
+    () => new Set<string>([...heroIds, ...Object.values(collectionCovers).filter((id): id is string => Boolean(id)), studioShotId]),
+    [heroIds],
+  );
+  const photoGallery = useMemo(
+    () => gallery.filter((item) => item.category !== artCategory && !reservedIds.has(item.id)),
+    [gallery, reservedIds],
+  );
+  const artworks = useMemo(() => gallery.filter((item) => item.category === artCategory), [gallery]);
+  const studioShot = useMemo(() => gallery.find((item) => item.id === studioShotId), [gallery]);
+  const filteredGallery = useMemo(
+    () => selectedCategory === "All work"
+      ? photoGallery
+      : photoGallery.filter((item) => item.category === selectedCategory),
+    [photoGallery, selectedCategory],
+  );
+  const visibleGallery = filteredGallery.slice(0, visibleCount);
+  const heroPalette = (heroSlideId && heroPalettes[heroSlideId]) || fallbackPalette;
+
+  function chooseCategory(category: GalleryCategory) {
+    setSelectedCategory(category);
+    setVisibleCount(INITIAL_VISIBLE);
+    document.getElementById("work")?.scrollIntoView({ behavior: "smooth", block: "start" });
+  }
+
+  function chooseFilter(filter: (typeof galleryFilters)[number]) {
+    setSelectedCategory(filter);
+    setVisibleCount(INITIAL_VISIBLE);
+  }
 
   return (
     <main>
-      <section className="hero relative flex min-h-[42rem] items-end overflow-hidden text-text-white">
-        <HeroSlideshow gallery={gallery} />
-        <PublicHeader studioName={settings.profile.name} />
-        <div className="relative z-10 mx-auto flex w-full max-w-[1600px] flex-col items-start px-6 pb-28 pt-36 sm:px-10 sm:pb-36 lg:px-16 lg:pb-44">
-          <p className="mb-6 max-w-md text-body-medium text-text-white/80">
-            Photographer in {settings.profile.location} · Available worldwide
-          </p>
-          <h1 className="max-w-5xl font-editorial text-display-2-regular leading-[0.98] text-text-white sm:text-display-1-regular lg:text-[6.25rem] lg:leading-[0.98]">
-            Photographs that keep the feeling.
-          </h1>
-          <p className="mt-7 max-w-lg text-body-regular text-text-white/80 sm:text-title-3-regular">
-            Honest frames for weddings, people and places worth remembering.
-          </p>
-          <a href="#work" className="mt-9 inline-flex items-center gap-3 text-body-medium text-text-white">
-            Explore selected work
-            <span className="flex size-10 items-center justify-center rounded-full border border-text-white/45">
-              <RiArrowDownLine className="size-4" aria-hidden />
-            </span>
-          </a>
+      <section
+        className="hero-stage relative flex min-h-[36rem] items-end overflow-hidden text-text-white sm:min-h-[42rem] lg:min-h-[46rem] lg:items-stretch"
+        style={{
+          "--hero-tint": heroPalette.tint,
+          "--hero-tint-deep": heroPalette.tintDeep,
+          "--hero-accent": heroPalette.accent,
+          "--hero-accent-soft": heroPalette.accentSoft,
+        } as CSSProperties}
+      >
+        <HeroSlideshow gallery={gallery} onActiveChange={setHeroSlideId} />
+        <PublicHeader settings={settings} />
+        <div className="relative z-10 mx-auto w-full max-w-[1600px] px-5 pb-24 pt-32 sm:px-10 sm:pb-28 lg:order-1 lg:mx-0 lg:w-[46%] lg:max-w-none lg:self-center lg:py-24 lg:pl-16 lg:pr-8">
+          <div className="max-w-xl lg:max-w-[35rem]">
+            <p className="flex flex-wrap items-center gap-x-3 gap-y-1 text-caption-1-semibold uppercase tracking-[0.22em] text-text-white/70">
+              <span>Photography studio · {settings.profile.location}</span>
+              <span className="hero-accent-dot inline-block size-1 rounded-full" />
+              <span>Available for travel</span>
+            </p>
+            <h1 className="mt-5 font-editorial text-[2.5rem] leading-[1.04] text-text-white sm:text-[3.25rem] lg:text-[4rem]">
+              Photographs that keep the <span className="hero-accent-text">feeling.</span>
+            </h1>
+            <p className="mt-4 max-w-md text-body-regular text-text-white/75">
+              Weddings, portraits, birthdays and graduations — with pop-art portraits under Art by Alfie.
+            </p>
+            <div className="mt-7 flex flex-wrap items-center gap-4">
+              <ButtonLink
+                href="#work"
+                variant="secondary"
+                trailingIcon={RiArrowDownLine}
+                className="border-text-white/40 bg-text-white/10 text-text-white hover:bg-text-white/20 hover:text-text-white"
+              >
+                Explore the work
+              </ButtonLink>
+              <a href="#contact" className="inline-flex items-center gap-2 text-body-medium text-text-white/80 transition-colors hover:text-[var(--hero-accent-soft)]">
+                Book a shoot <RiArrowRightUpLine className="size-4" aria-hidden />
+              </a>
+            </div>
+          </div>
         </div>
-        <p className="absolute bottom-8 right-7 z-10 hidden text-caption-1-medium text-text-white/70 [writing-mode:vertical-rl] lg:block">
-          Natural light · Human stories
-        </p>
       </section>
 
-      <section id="work" className="scroll-mt-8 px-5 py-20 sm:px-10 sm:py-28 lg:px-16">
+      <section id="collections" className="scroll-mt-8 px-5 py-20 sm:px-10 sm:py-28 lg:px-16">
+        <div className="mx-auto max-w-[1440px]">
+          <div className="grid gap-6 border-b border-separator-border pb-9 md:grid-cols-[1fr_0.7fr] md:items-end">
+            <div>
+              <p className="text-caption-1-semibold text-accent-700">What we photograph</p>
+              <h2 className="mt-4 font-editorial text-display-3-regular text-text-primary sm:text-display-2-regular">
+                Six ways to be remembered.
+              </h2>
+            </div>
+            <p className="max-w-md text-body-regular leading-relaxed text-text-secondary md:justify-self-end">
+              Choose a collection to see the full body of work. Every session is photographed and edited personally.
+            </p>
+          </div>
+
+          <div className="mt-10 grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+            {photoCategories.map((category, index) => {
+              const cover = gallery.find((item) => item.id === collectionCovers[category])
+                ?? gallery.find((item) => item.category === category);
+              const count = photoGallery.filter((item) => item.category === category).length;
+              if (!cover) return null;
+              return (
+                <button
+                  key={category}
+                  type="button"
+                  onClick={() => chooseCategory(category)}
+                  aria-label={`View ${category} collection`}
+                  className="group relative aspect-[4/5] overflow-hidden rounded-3xl bg-background-secondary-default text-start sm:aspect-[5/6]"
+                >
+                  <Image
+                    src={cover.src}
+                    alt={cover.title}
+                    fill
+                    unoptimized
+                    sizes="(max-width: 640px) 100vw, (max-width: 1024px) 50vw, 33vw"
+                    className="collection-cover object-cover transition-transform duration-700 ease-out group-hover:scale-[1.04]"
+                  />
+                  <span className="absolute inset-0 bg-gradient-to-t from-editorial-ink/85 via-editorial-ink/10 to-transparent" />
+                  <span className="absolute inset-x-5 bottom-5 flex items-end justify-between gap-3 text-text-white">
+                    <span>
+                      <span className="block text-caption-1-semibold tracking-[0.16em] text-text-white/65">
+                        {String(index + 1).padStart(2, "0")}
+                      </span>
+                      <span className="mt-2 block font-editorial text-title-1-regular sm:text-title-2-regular">{category}</span>
+                      <span className="mt-1 block text-caption-1-regular text-text-white/70">
+                        {categoryBlurbs[category]}
+                      </span>
+                    </span>
+                    <span className="flex size-10 shrink-0 items-center justify-center rounded-full border border-text-white/40 bg-text-white/10 transition-transform duration-300 group-hover:-translate-y-0.5 group-hover:bg-text-white/20">
+                      <RiArrowRightUpLine className="size-4" aria-hidden />
+                    </span>
+                  </span>
+                  <span className="absolute right-5 top-5 rounded-full bg-editorial-ink/45 px-3 py-1 text-caption-1-medium text-text-white backdrop-blur-sm">
+                    {count}
+                  </span>
+                </button>
+              );
+            })}
+          </div>
+        </div>
+      </section>
+
+      <section id="work" className="scroll-mt-8 bg-background-secondary-default px-5 py-20 sm:px-10 sm:py-28 lg:px-16">
         <div className="mx-auto max-w-[1440px]">
           <div className="flex flex-col gap-8 border-b border-separator-border pb-8 sm:flex-row sm:items-end sm:justify-between">
             <div className="max-w-xl">
               <p className="text-caption-1-semibold text-accent-700">Selected photographs</p>
-              <h2 className="mt-4 font-editorial text-display-3-regular text-text-primary sm:text-display-2-regular">A few things we have seen.</h2>
+              <h2 className="mt-4 font-editorial text-display-3-regular text-text-primary sm:text-display-2-regular">
+                A few things we have seen.
+              </h2>
             </div>
-            <div className="flex flex-wrap gap-2" aria-label="Filter photographs">
-              {categories.map((category) => (
-                <Button
-                  key={category}
-                  variant={selectedCategory === category ? "primary" : "secondary"}
-                  size="small"
-                  aria-pressed={selectedCategory === category}
-                  onClick={() => setSelectedCategory(category)}
-                >
-                  {category}
-                </Button>
-              ))}
-            </div>
+            <p className="text-caption-1-medium text-text-secondary">
+              {filteredGallery.length} {filteredGallery.length === 1 ? "photograph" : "photographs"}
+            </p>
+          </div>
+
+          <div className="mt-6 flex flex-wrap gap-2" aria-label="Filter photographs">
+            {galleryFilters.map((filter) => (
+              <Button
+                key={filter}
+                variant={selectedCategory === filter ? "primary" : "secondary"}
+                size="small"
+                aria-pressed={selectedCategory === filter}
+                onClick={() => chooseFilter(filter)}
+              >
+                {filter}
+              </Button>
+            ))}
           </div>
 
           {siteError && <p role="status" className="mt-5 text-body-medium text-text-error-primary">{siteError}</p>}
 
-          {filteredGallery.length ? (
+          {visibleGallery.length ? (
             <div className="gallery-grid mt-10">
-              {filteredGallery.map((item, index) => (
+              {visibleGallery.map((item, index) => (
                 <button
                   key={item.id}
                   type="button"
-                  className={`gallery-item group text-start ${index % 5 === 1 ? "gallery-item-tall" : ""}`}
-                  onClick={() => setLightboxItem(item)}
+                  className={cx("gallery-item group text-start", index % 5 === 1 && "gallery-item-tall")}
+                  onClick={() => setLightbox({ items: filteredGallery, index })}
                   aria-label={`Open ${item.title}`}
                 >
-                  <span className="gallery-image relative block overflow-hidden bg-background-secondary-default">
-                    <Image src={item.src} alt={item.title} width={1100} height={1400} unoptimized sizes="(max-width: 700px) 100vw, (max-width: 1100px) 50vw, 33vw" className="size-full object-cover transition-transform duration-700 ease-out group-hover:scale-[1.035]" />
+                  <span className="gallery-image relative block overflow-hidden rounded-2xl bg-background-primary-default">
+                    <Image
+                      src={item.src}
+                      alt={item.title}
+                      width={1100}
+                      height={1400}
+                      unoptimized
+                      sizes="(max-width: 700px) 100vw, (max-width: 1100px) 50vw, 33vw"
+                      className="size-full object-cover transition-transform duration-700 ease-out group-hover:scale-[1.035]"
+                    />
                     <span className="absolute inset-0 bg-editorial-ink/0 transition-colors duration-300 group-hover:bg-editorial-ink/20" />
                     <span className="gallery-open absolute bottom-4 right-4 flex size-11 translate-y-2 items-center justify-center rounded-full bg-background-primary-default text-text-primary opacity-0 transition-all duration-300 group-hover:translate-y-0 group-hover:opacity-100">
                       <RiArrowRightUpLine className="size-5" aria-hidden />
@@ -407,19 +645,89 @@ export function PortfolioSite() {
           ) : (
             <p className="py-16 text-center text-body-regular text-text-secondary">No photographs in this collection yet.</p>
           )}
+
+          {visibleCount < filteredGallery.length && (
+            <div className="mt-12 flex flex-col items-center gap-3">
+              <Button variant="secondary" onClick={() => setVisibleCount((count) => count + INITIAL_VISIBLE)}>
+                Show more photographs
+              </Button>
+              <p className="text-caption-1-regular text-text-tertiary">
+                Showing {visibleGallery.length} of {filteredGallery.length}
+              </p>
+            </div>
+          )}
         </div>
       </section>
 
-      <section id="studio" className="scroll-mt-8 bg-background-secondary-default px-5 py-20 sm:px-10 sm:py-28 lg:px-16">
+      <section id="art" className="scroll-mt-8 bg-editorial-ink px-5 py-20 text-text-white sm:px-10 sm:py-28 lg:px-16">
+        <div className="mx-auto max-w-[1440px]">
+          <div className="grid gap-8 border-b border-text-white/15 pb-10 lg:grid-cols-[1fr_0.8fr] lg:items-end">
+            <div>
+              <p className="flex items-center gap-2 text-caption-1-semibold tracking-[0.16em] text-accent-500">
+                <RiPaletteLine className="size-4" aria-hidden /> Art by Alfie
+              </p>
+              <h2 className="mt-4 font-editorial text-display-3-regular sm:text-display-2-regular">
+                Portraits, remixed in colour.
+              </h2>
+            </div>
+            <p className="max-w-md text-body-regular leading-relaxed text-text-white/70 lg:justify-self-end">
+              Original pop-art portraits created by Alfie — bold colour, graphic shapes and a little attitude. Commission a one-of-one piece from a photo you love, or order a print from the collection.
+            </p>
+          </div>
+
+          {artworks.length ? (
+            <div className="mt-10 grid grid-cols-2 gap-3 sm:grid-cols-3 sm:gap-4 lg:grid-cols-5">
+              {artworks.map((item, index) => (
+                <button
+                  key={item.id}
+                  type="button"
+                  className="group relative aspect-[3/4] overflow-hidden rounded-2xl bg-text-white/5 text-start"
+                  aria-label={`Open ${item.title}`}
+                  onClick={() => setLightbox({ items: artworks, index })}
+                >
+                  <Image
+                    src={item.src}
+                    alt={item.title}
+                    fill
+                    unoptimized
+                    sizes="(max-width: 640px) 50vw, (max-width: 1024px) 33vw, 20vw"
+                    className="object-cover transition-transform duration-700 ease-out group-hover:scale-[1.04]"
+                  />
+                  <span className="absolute inset-0 bg-gradient-to-t from-editorial-ink/80 via-transparent to-transparent opacity-0 transition-opacity duration-300 group-hover:opacity-100" />
+                  <span className="absolute inset-x-4 bottom-4 translate-y-2 text-caption-1-medium text-text-white opacity-0 transition-all duration-300 group-hover:translate-y-0 group-hover:opacity-100">
+                    {item.title}
+                  </span>
+                </button>
+              ))}
+            </div>
+          ) : null}
+
+          <div className="mt-10 flex flex-wrap items-center gap-x-8 gap-y-4">
+            <a
+              href={getWhatsAppHref(`Hello ${settings.profile.name}, I’d like to commission an Art by Alfie portrait.`)}
+              target="_blank"
+              rel="noreferrer"
+              className="inline-flex items-center gap-2 rounded-full bg-text-white px-5 py-3 text-body-medium text-editorial-ink transition-colors hover:bg-text-white/85"
+            >
+              <RiSparklingLine className="size-4" aria-hidden /> Commission a portrait
+            </a>
+            <a href={settings.profile.instagramUrl} target="_blank" rel="noreferrer" className="inline-flex items-center gap-2 text-body-medium text-text-white/80 transition-colors hover:text-text-white">
+              <RiInstagramLine className="size-4" aria-hidden /> More art on Instagram
+            </a>
+          </div>
+        </div>
+      </section>
+
+      <section id="studio" className="scroll-mt-8 px-5 py-20 sm:px-10 sm:py-28 lg:px-16">
         <div className="mx-auto grid max-w-[1440px] gap-12 lg:grid-cols-[0.92fr_1.08fr] lg:items-center lg:gap-20">
-          <div className="studio-image-wrap relative min-h-[400px] overflow-hidden sm:min-h-[600px]">
+          <div className="studio-image-wrap relative min-h-[400px] overflow-hidden rounded-3xl sm:min-h-[600px]">
             <Image
-              src="https://images.unsplash.com/photo-1554048612-b6a482bc67e5?auto=format&fit=crop&w=1200&q=88"
-              alt="A camera ready for a portrait in natural light"
+              src={studioShot?.src ?? "/media/p-032.webp"}
+              alt={studioShot ? `${studioShot.title} — a studio portrait from the Pix by Craft collection` : "A studio portrait from the Pix by Craft collection"}
               fill
               unoptimized
               sizes="(max-width: 1024px) 100vw, 45vw"
-              className="object-cover"
+              className="studio-photo object-cover"
             />
             <div className="absolute bottom-5 left-5 max-w-[220px] bg-background-primary-default/95 p-4 backdrop-blur-sm">
               <p className="font-editorial text-title-2-regular text-text-primary">“Good light tells the truth.”</p>
@@ -432,13 +740,13 @@ export function PortfolioSite() {
               A little less posing. A lot more feeling.
             </h2>
             <p className="mt-7 max-w-xl text-body-regular leading-relaxed text-text-secondary sm:text-title-3-regular">
-              {settings.profile.name} is a small photography studio based in {settings.profile.location}. We make thoughtful pictures in good light, give the day room to unfold, and deliver finished work with the same care we bring to making it.
+              {settings.profile.name} is a small photography studio based in {settings.profile.location}. We make thoughtful pictures in good light, give the day room to unfold, and deliver finished work with the same care we bring to making it. The same eye shapes the pop-art portraits of Art by Alfie.
             </p>
             <div className="mt-10 grid gap-6 border-t border-border-button-default pt-7 sm:grid-cols-2">
               <div>
                 <RiCameraLine className="size-5 text-accent-700" aria-hidden />
                 <h3 className="mt-4 text-body-semibold text-text-primary">Made slowly, finished carefully</h3>
-                <p className="mt-2 text-body-regular leading-relaxed text-text-secondary">Medium-format digital and 120 film, with natural colour and photographs that feel like you.</p>
+                <p className="mt-2 text-body-regular leading-relaxed text-text-secondary">Natural light and controlled studio light, with warm colour and photographs that feel like you.</p>
               </div>
               <div>
                 <RiMapPinLine className="size-5 text-accent-700" aria-hidden />
@@ -446,14 +754,19 @@ export function PortfolioSite() {
                 <p className="mt-2 text-body-regular leading-relaxed text-text-secondary">Photographing across Kenya and wherever a story takes us.</p>
               </div>
             </div>
-            <a href="#contact" className="mt-9 inline-flex items-center gap-2 text-body-medium text-accent-700">
-              Get to know the studio <RiArrowRightUpLine className="size-4" aria-hidden />
-            </a>
+            <div className="mt-9 flex flex-wrap items-center gap-x-8 gap-y-3">
+              <a href="#contact" className="inline-flex items-center gap-2 text-body-medium text-accent-700">
+                Get to know the studio <RiArrowRightUpLine className="size-4" aria-hidden />
+              </a>
+              <a href="#art" className="inline-flex items-center gap-2 text-body-medium text-text-secondary transition-colors hover:text-text-primary">
+                <RiPaletteLine className="size-4" aria-hidden /> See Art by Alfie
+              </a>
+            </div>
           </div>
         </div>
       </section>
 
-      <section id="investment" className="scroll-mt-8 px-5 py-20 sm:px-10 sm:py-28 lg:px-16">
+      <section id="investment" className="scroll-mt-8 bg-background-secondary-default px-5 py-20 sm:px-10 sm:py-28 lg:px-16">
         <div className="mx-auto max-w-[1440px]">
           <div className="grid gap-6 pb-10 md:grid-cols-[0.8fr_1.2fr] md:items-end">
             <div>
@@ -467,7 +780,7 @@ export function PortfolioSite() {
 
           <div className="package-list border-t border-separator-border">
             {packages.map((item) => (
-              <article key={item.id} className={`package-row grid gap-5 border-b border-separator-border py-8 sm:py-10 lg:grid-cols-[1fr_0.8fr_0.55fr] lg:items-start ${item.featured ? "package-featured" : ""}`}>
+              <article key={item.id} className={cx("package-row grid gap-5 border-b border-separator-border py-8 sm:py-10 lg:grid-cols-[1fr_0.8fr_0.55fr] lg:items-start", item.featured && "package-featured")}>
                 <div>
                   <p className="text-caption-1-medium text-text-secondary">{item.unit}</p>
                   <h3 className="mt-2 font-editorial text-title-1-regular text-text-primary sm:text-display-3-regular">{item.name}</h3>
@@ -485,6 +798,9 @@ export function PortfolioSite() {
               </article>
             ))}
           </div>
+          <p className="mt-6 text-caption-1-regular text-text-tertiary">
+            Art by Alfie commissions are quoted individually. Message the studio with the photo you would like reimagined.
+          </p>
         </div>
       </section>
 
@@ -513,15 +829,26 @@ export function PortfolioSite() {
               Tell us what you&apos;re thinking.
             </h2>
             <p className="mt-6 max-w-md text-body-regular leading-relaxed text-text-secondary">
-              Share a date, a place or a small idea taking shape. Send your enquiry to Alfie directly on WhatsApp.
+              Share a date, a place or a small idea taking shape. Send your enquiry to the studio directly on WhatsApp.
             </p>
             <div className="mt-9 flex flex-col gap-4 border-t border-separator-border pt-6">
               <a className="inline-flex items-center gap-3 text-body-medium text-text-primary" href={getWhatsAppHref(`Hello ${settings.profile.name}, I’d like to ask about a photography session.`)} target="_blank" rel="noreferrer">
                 <RiWhatsappFill className="size-5 text-accent-700" aria-hidden /> Message us on WhatsApp
               </a>
+              <a className="inline-flex items-center gap-3 text-body-medium text-text-primary" href="tel:+254716919055">
+                <RiPhoneLine className="size-5 text-accent-700" aria-hidden /> 0716 919 055
+              </a>
+              <a className="inline-flex items-center gap-3 text-body-medium text-text-primary" href={`mailto:${settings.profile.contactEmail}`}>
+                <RiMailLine className="size-5 text-accent-700" aria-hidden /> {settings.profile.contactEmail}
+              </a>
               {settings.profile.instagramUrl && (
                 <a className="inline-flex items-center gap-3 text-body-medium text-text-primary" href={settings.profile.instagramUrl} target="_blank" rel="noreferrer">
-                  <RiInstagramLine className="size-5 text-accent-700" aria-hidden /> Find us on Instagram
+                  <RiInstagramLine className="size-5 text-accent-700" aria-hidden /> Instagram · @pix_by_craft
+                </a>
+              )}
+              {settings.profile.facebookUrl && (
+                <a className="inline-flex items-center gap-3 text-body-medium text-text-primary" href={settings.profile.facebookUrl} target="_blank" rel="noreferrer">
+                  <RiFacebookCircleFill className="size-5 text-accent-700" aria-hidden /> Facebook · Pix by Craft
                 </a>
               )}
               <p className="inline-flex items-center gap-3 text-body-medium text-text-secondary">
@@ -533,13 +860,45 @@ export function PortfolioSite() {
         </div>
       </section>
 
-      <footer className="border-t border-separator-border px-5 py-7 sm:px-10 lg:px-16">
-        <div className="mx-auto flex max-w-[1440px] flex-col gap-4 text-caption-1-regular text-text-secondary sm:flex-row sm:items-center sm:justify-between">
-          <a href="#" className="tracking-[0.16em] text-body-medium text-text-primary">{settings.profile.name.toLocaleUpperCase()}</a>
-          <p>Photographs with feeling. Based in {settings.profile.location}.</p>
-          <div className="flex items-center gap-5">
-            <a href="#work" className="hover:text-text-primary">Selected work</a>
-            <a href="/admin" className="hover:text-text-primary">Studio admin</a>
+      <footer className="border-t border-separator-border px-5 py-10 sm:px-10 lg:px-16">
+        <div className="mx-auto flex max-w-[1440px] flex-col gap-8">
+          <div className="flex flex-col justify-between gap-8 sm:flex-row sm:items-start">
+            <div className="max-w-sm">
+              <Wordmark studioName={settings.profile.name} />
+              <p className="mt-5 text-body-regular leading-relaxed text-text-secondary">
+                Photography for weddings, portraits and milestones. Original pop-art portraits under Art by Alfie.
+              </p>
+            </div>
+            <div className="flex flex-wrap items-start gap-x-12 gap-y-6 text-caption-1-regular text-text-secondary">
+              <div className="flex flex-col gap-2">
+                <p className="text-caption-1-semibold uppercase tracking-[0.16em] text-text-primary">Explore</p>
+                <a href="#work" className="hover:text-text-primary">Selected work</a>
+                <a href="#art" className="hover:text-text-primary">Art by Alfie</a>
+                <a href="#investment" className="hover:text-text-primary">Investment</a>
+                <a href="/admin" className="hover:text-text-primary">Studio admin</a>
+              </div>
+              <div className="flex flex-col gap-2">
+                <p className="text-caption-1-semibold uppercase tracking-[0.16em] text-text-primary">Connect</p>
+                <a href={`mailto:${settings.profile.contactEmail}`} className="hover:text-text-primary">{settings.profile.contactEmail}</a>
+                <a href="tel:+254716919055" className="hover:text-text-primary">0716 919 055</a>
+                <a href={settings.profile.instagramUrl} target="_blank" rel="noreferrer" className="hover:text-text-primary">@pix_by_craft</a>
+              </div>
+              <div className="flex items-center gap-3">
+                <a href={settings.profile.instagramUrl} target="_blank" rel="noreferrer" aria-label="Instagram" className="flex size-10 items-center justify-center rounded-full border border-border-button-default transition-colors hover:border-border-button-hover hover:text-text-primary">
+                  <RiInstagramLine className="size-5" aria-hidden />
+                </a>
+                <a href={settings.profile.facebookUrl} target="_blank" rel="noreferrer" aria-label="Facebook" className="flex size-10 items-center justify-center rounded-full border border-border-button-default transition-colors hover:border-border-button-hover hover:text-text-primary">
+                  <RiFacebookCircleFill className="size-5" aria-hidden />
+                </a>
+                <a href={getWhatsAppHref(`Hello ${settings.profile.name}, I’d like to enquire about a session.`)} target="_blank" rel="noreferrer" aria-label="WhatsApp" className="flex size-10 items-center justify-center rounded-full border border-border-button-default transition-colors hover:border-border-button-hover hover:text-text-primary">
+                  <RiWhatsappFill className="size-5" aria-hidden />
+                </a>
+              </div>
+            </div>
+          </div>
+          <div className="flex flex-col gap-2 border-t border-separator-border pt-6 text-caption-1-regular text-text-tertiary sm:flex-row sm:items-center sm:justify-between">
+            <p>© {new Date().getFullYear()} {settings.profile.name}. Photographs and artwork by Alfie.</p>
+            <p>Made in {settings.profile.location}.</p>
           </div>
         </div>
       </footer>
@@ -554,7 +913,14 @@ export function PortfolioSite() {
       >
         <RiWhatsappFill className="size-6" aria-hidden />
       </a>
-      {lightboxItem && <ImageLightbox item={lightboxItem} onClose={() => setLightboxItem(null)} />}
+      {lightbox && (
+        <ImageLightbox
+          key={`${lightbox.items[0]?.id ?? "empty"}-${lightbox.index}`}
+          items={lightbox.items}
+          startIndex={lightbox.index}
+          onClose={() => setLightbox(null)}
+        />
+      )}
     </main>
   );
 }

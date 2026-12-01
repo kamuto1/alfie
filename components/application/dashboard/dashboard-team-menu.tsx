@@ -134,7 +134,7 @@ export function DashboardTeamMenu({
   return localize((
     <AriaDialogTrigger isOpen={isOpen} onOpenChange={setIsOpen}>
       <AriaButton
-        aria-label="Alfie Studio"
+        aria-label="Pix by Craft"
         className={cx(
           "flex cursor-pointer items-center overflow-hidden outline-none",
           "border-2 border-transparent hover:border-border-button-hover",
@@ -147,11 +147,11 @@ export function DashboardTeamMenu({
         )}
       >
         <span className="flex min-w-0 items-center gap-2">
-          <Avatar size="md" color="neutral" initials="A" />
+          <Avatar size="md" color="neutral" initials="P" />
           <Collapsible collapsed={collapsed}>
             <span className="flex min-w-0 flex-col items-start justify-center">
-              <span className="text-body-medium whitespace-nowrap text-text-primary">Alfie Studio</span>
-              <span className="text-body-regular whitespace-nowrap text-text-secondary">Nakuru · Kenya</span>
+              <span className="text-body-medium whitespace-nowrap text-text-primary">Pix by Craft</span>
+              <span className="text-body-regular whitespace-nowrap text-text-secondary">Kenya</span>
             </span>
           </Collapsible>
         </span>
@@ -175,13 +175,13 @@ export function DashboardTeamMenu({
           "data-[exiting]:opacity-0 data-[exiting]:scale-95 data-[exiting]:blur-[2px]",
         )}
       >
-        <AriaDialog aria-label="Alfie Studio menu" className="flex flex-col gap-[7px] outline-none">
+        <AriaDialog aria-label="Pix by Craft menu" className="flex flex-col gap-[7px] outline-none">
           {/* Header */}
           <div className="flex w-full items-center gap-2 px-2 pt-1">
-            <Avatar size="md" color="neutral" initials="A" />
+            <Avatar size="md" color="neutral" initials="P" />
             <div className="flex min-w-0 flex-col items-start justify-center">
-              <span className="text-body-medium whitespace-nowrap text-text-primary">Alfie Studio</span>
-              <span className="text-body-regular whitespace-nowrap text-text-secondary">Nakuru · Kenya</span>
+              <span className="text-body-medium whitespace-nowrap text-text-primary">Pix by Craft</span>
+              <span className="text-body-regular whitespace-nowrap text-text-secondary">Kenya</span>
             </div>
           </div>
 
@@ -194,7 +194,7 @@ export function DashboardTeamMenu({
 
           {/* Footer */}
           <div className="flex w-full items-center justify-between px-2 pt-1 pb-2">
-            <span className="text-body-2-medium whitespace-nowrap text-text-tertiary">Alfie Studio</span>
+            <span className="text-body-2-medium whitespace-nowrap text-text-tertiary">Pix by Craft</span>
             <span className="inline-flex items-center justify-center rounded-sm bg-background-tertiary-default px-1 py-px text-body-2-medium whitespace-nowrap text-text-tertiary">
               Studio
             </span>

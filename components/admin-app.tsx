@@ -49,7 +49,15 @@ type StudioData = {
 };
 type ApiResult<T> = T & { error?: string };
 
-const categoryItems = ["Weddings", "Portraits", "Commercial", "Editorial"] as const;
+const categoryItems = [
+  "Portraits",
+  "Birthday Shoots",
+  "Weddings",
+  "Graduation",
+  "Studio Shoots",
+  "Outdoor Shoots",
+  "Art by Alfie",
+] as const;
 const statusItems = ["New", "Confirmed", "Completed", "Cancelled"] as const;
 const statusOptions = statusItems.map((status) => ({ id: status, label: status }));
 const requestFilters: RequestFilter[] = ["All requests", "Session Booking", "Print & Album Order"];
@@ -104,11 +112,11 @@ function AdminAuth({ setupRequired, onAuthenticated }: { setupRequired: boolean;
       <div className="grid w-full max-w-5xl overflow-hidden rounded-3xl border border-border-button-default bg-background-primary-default shadow-xl lg:grid-cols-[0.86fr_1.14fr]">
         <div className="relative hidden min-h-[620px] flex-col justify-between overflow-hidden bg-editorial-ink p-10 text-text-white lg:flex">
           <div className="flex items-center gap-3">
-            <span className="flex size-10 items-center justify-center rounded-full border border-text-white/50 font-editorial text-title-2-regular">A</span>
-            <span className="text-title-3-semibold tracking-[0.16em]">ALFIE</span>
+            <span className="flex size-10 items-center justify-center rounded-full border border-text-white/50 font-editorial text-title-2-regular">P</span>
+            <span className="text-title-3-semibold tracking-[0.16em]">PIX BY CRAFT</span>
           </div>
           <div className="relative z-10">
-            <p className="text-caption-1-medium text-text-white/65">Nakuru, Kenya</p>
+            <p className="text-caption-1-medium text-text-white/65">Kenya</p>
             <h1 className="mt-5 max-w-sm font-editorial text-display-3-regular leading-tight">
               A studio for photographs with feeling.
             </h1>
@@ -142,7 +150,7 @@ function AdminAuth({ setupRequired, onAuthenticated }: { setupRequired: boolean;
                 isRequired
               />
             )}
-            <Input label="Studio email" name="email" type="email" placeholder="you@alfiestudio.com" autoComplete="username" isRequired />
+            <Input label="Studio email" name="email" type="email" placeholder="pixbycraft@gmail.com" autoComplete="username" isRequired />
             <Input
               label="Password"
               name="password"
@@ -238,10 +246,10 @@ type GalleryDraft = {
 
 const emptyGalleryDraft: GalleryDraft = {
   title: "",
-  category: "Weddings",
-  location: "",
-  camera: "Hasselblad X2D 100C",
-  lens: "",
+  category: "Portraits",
+  location: "Kenya",
+  camera: "Natural light",
+  lens: "Full-resolution gallery",
   src: "",
   featured: false,
 };
@@ -751,9 +759,9 @@ export function AdminApp() {
         <div className="min-w-0 flex-1">
           <header className="flex flex-wrap items-center justify-between gap-4 rounded-3xl border border-border-button-default bg-background-primary-default px-5 py-4 sm:px-7">
             <div className="flex items-center gap-4">
-              <Link href="/" className="flex size-10 items-center justify-center rounded-full bg-accent-100 font-editorial text-title-2-regular text-accent-800 lg:hidden" aria-label="Alfie Studio home">A</Link>
+              <Link href="/" className="flex size-10 items-center justify-center rounded-full bg-accent-100 font-editorial text-title-2-regular text-accent-800 lg:hidden" aria-label="Pix by Craft home">P</Link>
               <div>
-                <p className="text-caption-1-regular text-text-secondary">Alfie Studio · Nakuru, Kenya</p>
+                <p className="text-caption-1-regular text-text-secondary">Pix by Craft · Kenya</p>
                 <h1 className="mt-1 text-title-3-semibold text-text-primary">{pageTitle(activeView)}</h1>
               </div>
             </div>

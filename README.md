@@ -1,6 +1,6 @@
-# Alfie Studio
+# Pix by Craft
 
-A photography portfolio and studio admin built with Next.js, TypeScript, Tailwind CSS v4 and BoardUI.
+Photography portfolio and studio admin for Pix by Craft, plus the Art by Alfie pop-art collection. Built with Next.js, TypeScript, Tailwind CSS v4 and BoardUI.
 
 ## Run locally
 

@@ -9,8 +9,9 @@ const inter = Inter({
 });
 
 export const metadata: Metadata = {
-  title: "Alfie Studio — Photographs with feeling",
-  description: "Thoughtful wedding, portrait and brand photography from Nakuru, Kenya.",
+  title: "Pix by Craft — Photography & Art by Alfie",
+  description:
+    "Wedding, portrait, birthday, graduation, studio and outdoor photography in Kenya, plus original pop-art portraits by Art by Alfie.",
 };
 
 export default function RootLayout({ children }: LayoutProps<"/">) {

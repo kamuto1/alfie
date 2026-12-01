@@ -91,7 +91,7 @@ export function DashboardUserMenu({
   return localize((
     <AriaDialogTrigger isOpen={isOpen} onOpenChange={setIsOpen}>
       <AriaButton
-        aria-label="Alfie Studio Admin"
+        aria-label="Pix by Craft Admin"
         onPointerLeave={() => {
           if (suppressHover) onHoverSuppressionEnd?.();
         }}

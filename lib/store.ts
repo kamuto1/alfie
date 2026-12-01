@@ -52,20 +52,20 @@ async function ensureStore() {
     };
     await writeStore(store);
     await writeFile(setupTokenPath, setupToken, { mode: 0o600 });
-    console.info(`ALFIE admin setup code: ${setupToken}`);
+    console.info(`PIX BY CRAFT admin setup code: ${setupToken}`);
   }
 
   if (!store.admin) {
     try {
       const setupToken = await readFile(setupTokenPath, "utf8");
-      console.info(`ALFIE admin setup code: ${setupToken}`);
+      console.info(`PIX BY CRAFT admin setup code: ${setupToken}`);
     } catch (error) {
       if ((error as NodeJS.ErrnoException).code !== "ENOENT") throw error;
       const setupToken = randomBytes(24).toString("base64url");
       store.setupTokenHash = hashToken(setupToken);
       await writeStore(store);
       await writeFile(setupTokenPath, setupToken, { mode: 0o600 });
-      console.info(`ALFIE admin setup code: ${setupToken}`);
+      console.info(`PIX BY CRAFT admin setup code: ${setupToken}`);
     }
   }
 

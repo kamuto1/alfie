@@ -1,4 +1,11 @@
-export type GalleryCategory = "Weddings" | "Portraits" | "Commercial" | "Editorial";
+export type GalleryCategory =
+  | "Portraits"
+  | "Birthday Shoots"
+  | "Weddings"
+  | "Graduation"
+  | "Studio Shoots"
+  | "Outdoor Shoots"
+  | "Art by Alfie";
 export type RequestType = "Session Booking" | "Print & Album Order";
 export type BookingStatus = "New" | "Confirmed" | "Completed" | "Cancelled";
 
@@ -58,6 +65,7 @@ export interface StudioSettings {
     contactEmail: string;
     location: string;
     instagramUrl: string;
+    facebookUrl: string;
   };
   bookingAvailability: {
     sessionBookings: boolean;

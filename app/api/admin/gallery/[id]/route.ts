@@ -28,7 +28,15 @@ export async function PATCH(
       item.src = src;
     }
     if (typeof body.category === "string") {
-      if (!["Weddings", "Portraits", "Commercial", "Editorial"].includes(body.category)) return "invalid-category";
+      if (![
+        "Portraits",
+        "Birthday Shoots",
+        "Weddings",
+        "Graduation",
+        "Studio Shoots",
+        "Outdoor Shoots",
+        "Art by Alfie",
+      ].includes(body.category)) return "invalid-category";
       item.category = body.category as typeof item.category;
     }
     if (typeof body.location === "string") item.location = body.location.trim().slice(0, 120);

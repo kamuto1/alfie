@@ -1,8 +1,46 @@
 import "server-only";
 
 import { createClient } from "@supabase/supabase-js";
+import type { StudioStore } from "./types";
 
-let client: ReturnType<typeof createClient> | undefined;
+type Database = {
+  public: {
+    Tables: {
+      studio_app_state: {
+        Row: {
+          id: string;
+          payload: StudioStore;
+          version: number;
+          updated_at: string;
+        };
+        Insert: {
+          id: string;
+          payload: StudioStore;
+          version?: number;
+          updated_at?: string;
+        };
+        Update: {
+          id?: string;
+          payload?: StudioStore;
+          version?: number;
+          updated_at?: string;
+        };
+        Relationships: [];
+      };
+    };
+    Views: Record<string, never>;
+    Functions: {
+      compare_and_swap_studio_state: {
+        Args: { p_expected_version: number; p_payload: StudioStore };
+        Returns: number;
+      };
+    };
+    Enums: Record<string, never>;
+    CompositeTypes: Record<string, never>;
+  };
+};
+
+let client: ReturnType<typeof createClient<Database>> | undefined;
 
 export function isSupabaseConfigured() {
   return Boolean(process.env.SUPABASE_URL && process.env.SUPABASE_SERVICE_ROLE_KEY);
@@ -15,7 +53,7 @@ export function getSupabaseAdmin() {
     throw new Error("Supabase is not configured. Set SUPABASE_URL and SUPABASE_SERVICE_ROLE_KEY.");
   }
 
-  client ??= createClient(url, serviceRoleKey, {
+  client ??= createClient<Database>(url, serviceRoleKey, {
     auth: {
       autoRefreshToken: false,
       detectSessionInUrl: false,

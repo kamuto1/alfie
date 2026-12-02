@@ -44,6 +44,12 @@ export async function PUT(request: NextRequest) {
       || profile.instagramUrl.length > 300
       || typeof profile.facebookUrl !== "string"
       || profile.facebookUrl.length > 300
+      || typeof profile.homepageHeadline !== "string"
+      || profile.homepageHeadline.trim().length < 8
+      || profile.homepageHeadline.trim().length > 100
+      || typeof profile.homepageIntroduction !== "string"
+      || profile.homepageIntroduction.trim().length < 20
+      || profile.homepageIntroduction.trim().length > 280
       || !isRecord(bookingAvailability)
       || typeof bookingAvailability.sessionBookings !== "boolean"
       || typeof bookingAvailability.printOrders !== "boolean"
@@ -85,6 +91,8 @@ export async function PUT(request: NextRequest) {
         location: profile.location.trim(),
         instagramUrl,
         facebookUrl,
+        homepageHeadline: profile.homepageHeadline.trim(),
+        homepageIntroduction: profile.homepageIntroduction.trim(),
       },
       bookingAvailability: {
         sessionBookings: bookingAvailability.sessionBookings,

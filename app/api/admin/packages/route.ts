@@ -19,10 +19,13 @@ export async function PUT(request: NextRequest) {
 
   const updates = body.packages;
   if (updates.length > 20) return jsonError("A maximum of 20 packages can be saved.", 400);
+  const packageIds = new Set<string>();
   for (const update of updates) {
     if (
       !update
       || typeof update.id !== "string"
+      || !/^[a-zA-Z0-9_-]{1,100}$/.test(update.id)
+      || packageIds.has(update.id)
       || typeof update.name !== "string"
       || update.name.trim().length < 2
       || update.name.trim().length > 100
@@ -32,15 +35,14 @@ export async function PUT(request: NextRequest) {
       || update.priceKes > 10_000_000
       || typeof update.description !== "string"
       || typeof update.unit !== "string"
+      || update.unit.length > 80
       || !Array.isArray(update.features)
       || !update.features.every((feature: unknown) => typeof feature === "string" && feature.length <= 160)
     ) return jsonError("Check each package name, KES price, description and included service.", 400);
+    packageIds.add(update.id);
   }
 
-  const saved = await updateStudioStore((store) => {
-    if (updates.length !== store.packages.length || updates.some((item) => !store.packages.some((pkg) => pkg.id === item.id))) {
-      return false;
-    }
+  await updateStudioStore((store) => {
     store.packages = updates.map((item) => ({
       id: item.id,
       name: item.name.trim(),
@@ -50,9 +52,7 @@ export async function PUT(request: NextRequest) {
       featured: item.featured === true,
       features: item.features.map((feature: string) => feature.trim()).filter(Boolean).slice(0, 12),
     }));
-    return true;
   });
 
-  if (!saved) return jsonError("The package list changed. Refresh and try again.", 409);
-  return NextResponse.json({ ok: true });
+  return NextResponse.json({ ok: true, packages: updates });
 }

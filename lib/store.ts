@@ -166,12 +166,26 @@ export async function initializeStudioStore() {
 
 export async function readStudioStore(): Promise<StudioStore> {
   await initializeStudioStore();
+  let store: StudioStore;
   if (process.env.VERCEL) {
     const record = await readCloudRecord();
     if (!record) throw new Error("Alfie studio data is not initialized in Supabase.");
-    return record.payload;
+    store = record.payload;
+  } else {
+    store = JSON.parse(await readFile(storePath, "utf8")) as StudioStore;
   }
-  return JSON.parse(await readFile(storePath, "utf8")) as StudioStore;
+
+  const storedSettings = store.settings as Partial<StudioSettings> | undefined;
+  return {
+    ...store,
+    settings: {
+      profile: { ...seedStudioSettings.profile, ...(storedSettings?.profile ?? {}) },
+      bookingAvailability: {
+        ...seedStudioSettings.bookingAvailability,
+        ...(storedSettings?.bookingAvailability ?? {}),
+      },
+    },
+  };
 }
 
 export async function updateStudioStore<T>(

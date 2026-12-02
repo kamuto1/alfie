@@ -494,10 +494,10 @@ export function PortfolioSite() {
               <span>Available for travel</span>
             </p>
             <h1 className="mt-5 font-editorial text-[2.5rem] leading-[1.04] text-text-white sm:text-[3.25rem] lg:text-[4rem]">
-              Photographs that keep the <span className="hero-accent-text">feeling.</span>
+              {settings.profile.homepageHeadline || "Photographs that keep the feeling."}
             </h1>
             <p className="mt-4 max-w-md text-body-regular text-text-white/75">
-              Weddings, portraits, birthdays and graduations — with pop-art portraits under Art by Alfie.
+              {settings.profile.homepageIntroduction || "Weddings, portraits, birthdays and graduations — with pop-art portraits under Art by Alfie."}
             </p>
             <div className="mt-7 flex flex-wrap items-center gap-4">
               <ButtonLink

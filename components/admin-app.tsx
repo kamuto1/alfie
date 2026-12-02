@@ -10,12 +10,12 @@ import {
   RiImageAiLine,
   RiLogoutBoxRLine,
   RiPriceTag3Line,
+  RiWhatsappFill,
 } from "@remixicon/react";
 import {
   DashboardSidebar,
   type DashboardNavItem,
 } from "@/components/application/dashboard/dashboard-sidebar";
-import { StatCards, type Stat } from "@/components/application/dashboard/stat-cards";
 import { Button, ButtonLink } from "@/components/base/buttons/button";
 import { Checkbox } from "@/components/base/checkbox/checkbox";
 import { FileUpload } from "@/components/base/file-upload/file-upload";
@@ -30,13 +30,16 @@ import {
 } from "@/components/base/table/table";
 import { Select, SelectItem } from "@/components/base/select/select";
 import { Textarea } from "@/components/base/textarea/textarea";
+import { Pagination } from "@/components/base/pagination/pagination";
 import { formatKes } from "@/lib/format";
+import { getWhatsAppHref } from "@/lib/whatsapp";
 import type {
   Booking,
   BookingStatus,
   GalleryCategory,
   GalleryItem,
   StudioPackage,
+  StudioSettings,
 } from "@/lib/types";
 
 type StudioView = "overview" | "gallery" | "packages" | "bookings";
@@ -46,6 +49,7 @@ type StudioData = {
   gallery: GalleryItem[];
   packages: StudioPackage[];
   bookings: Booking[];
+  settings: StudioSettings | null;
 };
 type ApiResult<T> = T & { error?: string };
 
@@ -188,48 +192,58 @@ function StatusBadge({ status }: { status: BookingStatus }) {
 }
 
 function OverviewPanel({ data }: { data: StudioData }) {
-  const outstanding = data.bookings.filter((booking) => booking.status === "New" || booking.status === "Confirmed");
-  const pipeline = outstanding.reduce((total, booking) => total + booking.totalKes, 0);
-  const stats: Stat[] = [
-    { icon: RiImageAiLine, label: "Published photographs", value: String(data.gallery.length), delta: "Live on portfolio", deltaColor: "neutral" },
-    { icon: RiPriceTag3Line, label: "Photography packages", value: String(data.packages.length), delta: "Priced in KES", deltaColor: "neutral" },
-    { icon: RiCalendarLine, label: "Bookings & orders", value: String(data.bookings.length), delta: `${outstanding.length} need attention`, deltaColor: outstanding.length ? "rose" : "neutral" },
-    { icon: RiBankLine, label: "Open enquiries", value: formatKes(pipeline), delta: "New and confirmed", deltaColor: "neutral" },
-  ];
-
+  if (!data.settings) return null;
+  const settings = data.settings;
+  const cover = data.gallery.find((item) => item.featured) ?? data.gallery[0];
+  const startingPrice = data.packages.length ? Math.min(...data.packages.map((item) => item.priceKes)) : null;
   return (
-    <div className="space-y-8">
-      <StatCards stats={stats} columns={4} className="gap-3" />
-      <section className="rounded-3xl border border-border-button-default bg-background-primary-default p-5 sm:p-7">
-        <div className="flex flex-wrap items-end justify-between gap-4">
-          <div>
-            <p className="text-caption-1-medium text-text-secondary">The latest from the studio</p>
-            <h3 className="mt-2 text-title-2-semibold text-text-primary">Recent enquiries</h3>
+    <div className="space-y-5">
+      <section className="relative isolate min-h-[330px] overflow-hidden rounded-3xl bg-editorial-ink text-text-white sm:min-h-[360px]">
+        {cover && <Image src={cover.src} alt="" fill unoptimized sizes="(max-width: 900px) 100vw, 80vw" className="absolute inset-0 -z-20 object-cover opacity-45" />}
+        <div className="absolute inset-0 -z-10 bg-gradient-to-r from-editorial-ink via-editorial-ink/90 to-editorial-ink/25" />
+        <div className="flex min-h-[330px] max-w-3xl flex-col justify-center p-6 sm:min-h-[360px] sm:p-10">
+          <span className="w-fit rounded-full border border-text-white/25 bg-text-white/10 px-3 py-1 text-caption-1-medium text-text-white/85">Your site is live</span>
+          <h2 className="mt-5 font-editorial text-display-3-regular leading-tight sm:text-display-2-regular">Your studio, in your hands.</h2>
+          <p className="mt-3 max-w-xl text-body-regular leading-relaxed text-text-white/75">
+            Update the photographs, packages, prices and public details clients see on your portfolio.
+          </p>
+          <div className="mt-6 flex flex-wrap gap-3">
+            <ButtonLink href="#gallery" variant="secondary" trailingIcon={RiArrowRightUpLine}>Manage photographs</ButtonLink>
+            <ButtonLink href="#packages" variant="secondary" className="border-text-white/35 bg-text-white/10 text-text-white hover:bg-text-white/20 hover:text-text-white">Edit prices</ButtonLink>
           </div>
-          <a href="#bookings" className="text-body-medium text-accent-700">See all enquiries</a>
         </div>
-        {data.bookings.length ? (
-          <div className="mt-5 divide-y divide-separator-border">
-            {data.bookings.slice(0, 5).map((booking) => (
-              <div key={booking.id} className="flex flex-wrap items-center justify-between gap-3 py-4">
-                <div>
-                  <p className="text-body-medium text-text-primary">{booking.clientName}</p>
-                  <p className="mt-1 text-caption-1-regular text-text-secondary">{booking.requestType} · {booking.category}</p>
-                </div>
-                <div className="flex items-center gap-4">
-                  <p className="text-body-medium text-text-primary">{formatKes(booking.totalKes)}</p>
-                  <StatusBadge status={booking.status} />
-                </div>
-              </div>
-            ))}
-          </div>
-        ) : (
-          <div className="mt-6 rounded-2xl bg-background-secondary-default px-5 py-8 text-center">
-            <p className="text-body-medium text-text-primary">Your inbox is quiet for now.</p>
-            <p className="mt-1 text-body-regular text-text-secondary">New website requests open in WhatsApp and are not saved in this dashboard.</p>
-          </div>
-        )}
       </section>
+
+      <div className="grid gap-4 xl:grid-cols-[0.9fr_0.9fr_1.2fr]">
+        <section className="rounded-3xl border border-border-button-default bg-background-primary-default p-5 sm:p-6">
+          <RiImageAiLine className="size-5 text-foreground-icon-primary" aria-hidden />
+          <p className="mt-6 text-body-medium text-text-secondary">Photographs on your portfolio</p>
+          <p className="mt-1 text-display-4-medium text-text-primary tabular-nums">{data.gallery.length}</p>
+          <ButtonLink href="#gallery" size="small" variant="secondary" className="mt-4">Browse photo library</ButtonLink>
+        </section>
+        <section className="rounded-3xl border border-border-button-default bg-background-primary-default p-5 sm:p-6">
+          <RiPriceTag3Line className="size-5 text-foreground-icon-primary" aria-hidden />
+          <p className="mt-6 text-body-medium text-text-secondary">Packages available</p>
+          <p className="mt-1 text-display-4-medium text-text-primary tabular-nums">{data.packages.length}</p>
+          <p className="mt-1 text-caption-1-regular text-text-tertiary">{startingPrice === null ? "Add a package to show prices" : `Starting at ${formatKes(startingPrice)}`}</p>
+          <ButtonLink href="#packages" size="small" variant="secondary" className="mt-4">Manage packages</ButtonLink>
+        </section>
+        <section className="rounded-3xl border border-border-button-default bg-background-primary-default p-5 sm:p-6">
+          <div className="flex items-center gap-2 text-text-primary">
+            <RiWhatsappFill className="size-5 text-status-lime-text" aria-hidden />
+            <h3 className="text-body-medium">New requests go to WhatsApp</h3>
+          </div>
+          <p className="mt-3 max-w-lg text-body-regular leading-relaxed text-text-secondary">
+            Website bookings and print orders open a prepared WhatsApp message. They do not appear as saved requests in this dashboard.
+          </p>
+          <p className="mt-3 text-caption-1-medium text-text-primary">Studio number <bdi dir="ltr">+{settings.profile.whatsappNumber}</bdi></p>
+          <div className="mt-4 flex flex-wrap gap-x-5 gap-y-2 text-caption-1-medium">
+            <span className={settings.bookingAvailability.sessionBookings ? "text-status-lime-text" : "text-text-tertiary"}>Sessions {settings.bookingAvailability.sessionBookings ? "open" : "paused"}</span>
+            <span className={settings.bookingAvailability.printOrders ? "text-status-lime-text" : "text-text-tertiary"}>Prints {settings.bookingAvailability.printOrders ? "open" : "paused"}</span>
+          </div>
+          <a className="mt-4 inline-flex text-body-medium text-accent-700 hover:underline" href={getWhatsAppHref("Hello, I would like to ask about a photography session.", settings.profile.whatsappNumber)} target="_blank" rel="noreferrer">Preview the WhatsApp enquiry</a>
+        </section>
+      </div>
     </div>
   );
 }
@@ -266,6 +280,21 @@ function GalleryPanel({
   const [editingId, setEditingId] = useState<string | null>(null);
   const [draft, setDraft] = useState<GalleryDraft>(emptyGalleryDraft);
   const [saving, setSaving] = useState(false);
+  const [search, setSearch] = useState("");
+  const [categoryFilter, setCategoryFilter] = useState<GalleryCategory | "All collections">("All collections");
+  const [page, setPage] = useState(1);
+  const pageSize = 12;
+  const filteredGallery = useMemo(() => {
+    const query = search.trim().toLocaleLowerCase();
+    return gallery.filter((item) => {
+      const matchesCategory = categoryFilter === "All collections" || item.category === categoryFilter;
+      const matchesSearch = !query || `${item.title} ${item.category} ${item.location}`.toLocaleLowerCase().includes(query);
+      return matchesCategory && matchesSearch;
+    });
+  }, [categoryFilter, gallery, search]);
+  const pageCount = Math.max(1, Math.ceil(filteredGallery.length / pageSize));
+  const currentPage = Math.min(page, pageCount);
+  const visibleGallery = filteredGallery.slice((currentPage - 1) * pageSize, currentPage * pageSize);
 
   function edit(item: GalleryItem) {
     setEditingId(item.id);
@@ -306,6 +335,7 @@ function GalleryPanel({
       const endpoint = editingId ? `/api/admin/gallery/${encodeURIComponent(editingId)}` : "/api/admin/gallery";
       await apiRequest(endpoint, { method, headers: { "Content-Type": "application/json" }, body: JSON.stringify(draft) });
       await reload();
+      setPage(1);
       notify(editingId ? "Photograph details updated." : "Photograph published to the portfolio.");
       reset();
     } catch (error) {
@@ -320,6 +350,7 @@ function GalleryPanel({
     try {
       await apiRequest(`/api/admin/gallery/${encodeURIComponent(item.id)}`, { method: "DELETE" });
       await reload();
+      setPage(1);
       if (editingId === item.id) reset();
       notify("Photograph removed from the portfolio.");
     } catch (error) {
@@ -362,7 +393,7 @@ function GalleryPanel({
             <p className="mb-2 text-body-medium text-text-primary">Upload a replacement or new image</p>
             <FileUpload
               allowedExtensions={["jpg", "jpeg", "png", "webp", "avif"]}
-              maxBytes={8 * 1024 * 1024}
+              maxBytes={4 * 1024 * 1024}
               onUploadComplete={uploadImage}
             />
             {draft.src && (
@@ -388,13 +419,27 @@ function GalleryPanel({
         <div className="flex flex-wrap items-end justify-between gap-3 pb-4">
           <div>
             <p className="text-caption-1-medium text-text-secondary">The public portfolio</p>
-            <h3 className="mt-2 text-title-2-semibold text-text-primary">{gallery.length} photographs</h3>
+            <h3 className="mt-2 text-title-2-semibold text-text-primary">Photo library</h3>
+            <p className="mt-1 text-body-regular text-text-secondary">Showing {filteredGallery.length ? (currentPage - 1) * pageSize + 1 : 0}–{Math.min(currentPage * pageSize, filteredGallery.length)} of {filteredGallery.length} matching · {gallery.length} published</p>
           </div>
-          <p className="text-caption-1-regular text-text-tertiary">Select an image to edit or remove it.</p>
+          <div className="grid w-full gap-3 sm:grid-cols-[minmax(220px,1fr)_220px] xl:max-w-[540px]">
+            <Input label="Search photographs" type="search" value={search} onChange={(value) => { setSearch(value); setPage(1); }} placeholder="Title, collection, location…" />
+            <Select
+              label="Collection"
+              selectedKey={categoryFilter}
+              onSelectionChange={(key) => { if (key) { setCategoryFilter(String(key) as typeof categoryFilter); setPage(1); } }}
+              items={[{ id: "All collections", label: "All collections" }, ...categoryItems.map((category) => ({ id: category, label: category }))]}
+              className="w-full"
+              variant="comfortable"
+            >
+              <SelectItem id="All collections">All collections</SelectItem>
+              {categoryItems.map((category) => <SelectItem key={category} id={category}>{category}</SelectItem>)}
+            </Select>
+          </div>
         </div>
-        {gallery.length ? (
+        {visibleGallery.length ? (
           <div className="grid gap-4 sm:grid-cols-2 2xl:grid-cols-3">
-            {gallery.map((item) => (
+            {visibleGallery.map((item) => (
               <article key={item.id} className="overflow-hidden rounded-3xl border border-border-button-default bg-background-primary-default">
                 <div className="relative aspect-[4/3] bg-background-secondary-default">
                   <Image src={item.src} alt={item.title} fill unoptimized sizes="(max-width: 700px) 100vw, 35vw" className="object-cover" />
@@ -412,8 +457,9 @@ function GalleryPanel({
             ))}
           </div>
         ) : (
-          <p className="rounded-2xl bg-background-secondary-default px-5 py-10 text-center text-body-regular text-text-secondary">No photographs yet. Add the first image using the form.</p>
+          <p className="rounded-2xl bg-background-secondary-default px-5 py-10 text-center text-body-regular text-text-secondary">{gallery.length ? "No photographs match this search. Try another title or collection." : "No photographs yet. Add the first image using the form."}</p>
         )}
+        <Pagination page={currentPage} totalPages={pageCount} onChange={setPage} className="mt-5" aria-label="Photo library pages" />
       </section>
     </div>
   );
@@ -422,16 +468,33 @@ function GalleryPanel({
 function PackagesPanel({
   packages,
   setPackages,
+  draftPackages,
+  setDraftPackages,
   notify,
 }: {
   packages: StudioPackage[];
   setPackages: (packages: StudioPackage[]) => void;
+  draftPackages: StudioPackage[];
+  setDraftPackages: (packages: StudioPackage[]) => void;
   notify: (message: string, isError?: boolean) => void;
 }) {
   const [saving, setSaving] = useState(false);
+  const hasChanges = JSON.stringify(draftPackages) !== JSON.stringify(packages);
 
   function updatePackage(id: string, update: Partial<StudioPackage>) {
-    setPackages(packages.map((item) => item.id === id ? { ...item, ...update } : item));
+    setDraftPackages(draftPackages.map((item) => item.id === id ? { ...item, ...update } : item));
+  }
+
+  function addPackage() {
+    setDraftPackages([...draftPackages, {
+      id: `pkg-custom-${crypto.randomUUID()}`,
+      name: "New package",
+      unit: "per session",
+      description: "",
+      priceKes: 0,
+      featured: false,
+      features: [],
+    }]);
   }
 
   async function savePackages() {
@@ -440,8 +503,9 @@ function PackagesPanel({
       await apiRequest("/api/admin/packages", {
         method: "PUT",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ packages }),
+        body: JSON.stringify({ packages: draftPackages }),
       });
+      setPackages(draftPackages);
       notify("Package details and KES prices saved.");
     } catch (error) {
       notify(error instanceof Error ? error.message : "Package prices could not be saved.", true);
@@ -454,14 +518,23 @@ function PackagesPanel({
     <div className="space-y-5">
       <div className="flex flex-wrap items-end justify-between gap-4">
         <div>
-          <p className="text-caption-1-medium text-text-secondary">Straightforward, local pricing</p>
-          <h3 className="mt-2 text-title-2-semibold text-text-primary">Packages in Kenyan shillings</h3>
+          <p className="text-caption-1-medium text-text-secondary">What clients can book from the portfolio</p>
+          <h3 className="mt-2 text-title-2-semibold text-text-primary">Packages and prices</h3>
+          <p className="mt-1 text-body-regular text-text-secondary">{draftPackages.length} packages · Prices shown in KES</p>
         </div>
-        <Button onClick={() => void savePackages()} disabled={saving}>{saving ? "Saving…" : "Save all prices"}</Button>
+        <div className="flex flex-wrap items-center gap-2">
+          <Button variant="secondary" onClick={addPackage}>Add package</Button>
+          <Button onClick={() => void savePackages()} disabled={saving || !hasChanges}>{saving ? "Saving…" : hasChanges ? "Save changes" : "All changes saved"}</Button>
+        </div>
       </div>
-      <div className="grid gap-5 xl:grid-cols-3">
-        {packages.map((item) => (
+      {hasChanges && <p role="status" className="text-caption-1-medium text-accent-700">You have unsaved package changes.</p>}
+      {draftPackages.length ? <div className="grid gap-5 xl:grid-cols-3">
+        {draftPackages.map((item) => (
           <article key={item.id} className="space-y-5 rounded-3xl border border-border-button-default bg-background-primary-default p-5 sm:p-6">
+            <div className="flex items-center justify-between gap-3">
+              <p className="text-caption-1-medium text-text-secondary">{item.id.startsWith("pkg-custom-") ? "New package" : "Portfolio package"}</p>
+              <Button size="small" variant="ghost" onClick={() => setDraftPackages(draftPackages.filter((entry) => entry.id !== item.id))}>Remove</Button>
+            </div>
             <Input label="Package name" value={item.name} onChange={(name) => updatePackage(item.id, { name })} />
             <Input label="Price (KES)" type="number" min={0} step={1000} value={String(item.priceKes)} onChange={(value) => updatePackage(item.id, { priceKes: Number(value) || 0 })} />
             <Input label="Billing unit" value={item.unit} onChange={(unit) => updatePackage(item.id, { unit })} />
@@ -478,7 +551,7 @@ function PackagesPanel({
             </Checkbox>
           </article>
         ))}
-      </div>
+      </div> : <p className="rounded-2xl border border-border-button-default bg-background-primary-default px-5 py-10 text-center text-body-regular text-text-secondary">No packages yet. Add one when you are ready to take bookings.</p>}
     </div>
   );
 }
@@ -653,7 +726,8 @@ function pageTitle(view: StudioView) {
 
 export function AdminApp() {
   const [authState, setAuthState] = useState<"loading" | "setup" | "login" | "dashboard">("loading");
-  const [data, setData] = useState<StudioData>({ gallery: [], packages: [], bookings: [] });
+  const [data, setData] = useState<StudioData>({ gallery: [], packages: [], bookings: [], settings: null });
+  const [packageDraft, setPackageDraft] = useState<StudioPackage[]>([]);
   const [activeView, setActiveView] = useState<StudioView>("overview");
   const [notice, setNotice] = useState<{ message: string; error: boolean } | null>(null);
   const [loadingData, setLoadingData] = useState(false);
@@ -665,16 +739,19 @@ export function AdminApp() {
   const loadData = useCallback(async () => {
     setLoadingData(true);
     try {
-      const [galleryResult, packageResult, bookingResult] = await Promise.all([
+      const [galleryResult, packageResult, bookingResult, settingsResult] = await Promise.all([
         apiRequest<{ gallery: GalleryItem[] }>("/api/admin/gallery"),
         apiRequest<{ packages: StudioPackage[] }>("/api/admin/packages"),
         apiRequest<{ bookings: Booking[] }>("/api/admin/bookings"),
+        apiRequest<{ settings: StudioSettings }>("/api/admin/settings"),
       ]);
       setData({
         gallery: galleryResult.gallery,
         packages: packageResult.packages,
         bookings: bookingResult.bookings,
+        settings: settingsResult.settings,
       });
+      setPackageDraft(packageResult.packages);
     } catch (error) {
       notify(error instanceof Error ? error.message : "The studio dashboard could not be loaded.", true);
       if (error instanceof Error && error.message.includes("Sign in")) setAuthState("login");
@@ -727,7 +804,8 @@ export function AdminApp() {
     try {
       await apiRequest("/api/admin/session", { method: "DELETE" });
       setAuthState("login");
-      setData({ gallery: [], packages: [], bookings: [] });
+      setData({ gallery: [], packages: [], bookings: [], settings: null });
+      setPackageDraft([]);
       notify("You have signed out of the studio.");
     } catch (error) {
       notify(error instanceof Error ? error.message : "The studio session could not be closed.", true);
@@ -796,7 +874,7 @@ export function AdminApp() {
           <main className="mt-5">
             {activeView === "overview" && <OverviewPanel data={data} />}
             {activeView === "gallery" && <GalleryPanel gallery={data.gallery} reload={loadData} notify={notify} />}
-            {activeView === "packages" && <PackagesPanel packages={data.packages} setPackages={(packages) => setData((current) => ({ ...current, packages }))} notify={notify} />}
+            {activeView === "packages" && <PackagesPanel packages={data.packages} draftPackages={packageDraft} setDraftPackages={setPackageDraft} setPackages={(packages) => setData((current) => ({ ...current, packages }))} notify={notify} />}
             {activeView === "bookings" && <BookingsPanel bookings={data.bookings} setBookings={(bookings) => setData((current) => ({ ...current, bookings }))} notify={notify} />}
           </main>
           <footer className="px-2 py-6 text-caption-1-regular text-text-tertiary">Studio workspace · Prices shown in KES</footer>

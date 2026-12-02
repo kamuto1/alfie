@@ -4,6 +4,7 @@ import { useEffect, useState, type FormEvent } from "react";
 import { Button } from "@/components/base/buttons/button";
 import { Input } from "@/components/base/input/input";
 import { Switch } from "@/components/base/switch/switch";
+import { Textarea } from "@/components/base/textarea/textarea";
 import { ThemeToggle } from "@/components/application/theme/theme-toggle";
 import type { StudioSettings } from "@/lib/types";
 import { SettingsCard, SettingsRow, SettingsSectionLabel } from "./settings-rows";
@@ -167,6 +168,27 @@ export function StudioSettingsPageContent({
             onChange={(value) => updateProfile("facebookUrl", value)}
             placeholder="https://facebook.com/yourstudio"
             maxLength={300}
+          />
+          <div className="border-t border-separator-border pt-5">
+            <h3 className="text-body-medium text-text-primary">Homepage introduction</h3>
+            <p className="mt-1 text-body-2-regular text-text-secondary">
+              Change the main headline and introduction shown over the first portfolio image.
+            </p>
+          </div>
+          <Input
+            label="Homepage headline"
+            value={settings.profile.homepageHeadline ?? "Photographs that keep the feeling."}
+            onChange={(value) => updateProfile("homepageHeadline", value)}
+            maxLength={100}
+            isRequired
+          />
+          <Textarea
+            label="Homepage introduction"
+            value={settings.profile.homepageIntroduction ?? "Weddings, portraits, birthdays and graduations — with pop-art portraits under Art by Alfie."}
+            onChange={(value) => updateProfile("homepageIntroduction", value)}
+            maxLength={280}
+            rows={3}
+            isRequired
           />
         </>
       ) : (

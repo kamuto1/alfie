@@ -67,6 +67,8 @@ export interface StudioSettings {
     location: string;
     instagramUrl: string;
     facebookUrl: string;
+    homepageHeadline: string;
+    homepageIntroduction: string;
   };
   bookingAvailability: {
     sessionBookings: boolean;

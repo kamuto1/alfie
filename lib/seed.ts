@@ -98,6 +98,8 @@ export const seedStudioSettings: StudioSettings = {
     location: "Kenya",
     instagramUrl: "https://instagram.com/pix_by_craft",
     facebookUrl: "https://facebook.com/pix_by_craft",
+    homepageHeadline: "Photographs that keep the feeling.",
+    homepageIntroduction: "Weddings, portraits, birthdays and graduations — with pop-art portraits under Art by Alfie.",
   },
   bookingAvailability: {
     sessionBookings: true,

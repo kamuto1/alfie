@@ -138,6 +138,15 @@ export function StudioSettingsPageContent({
             isRequired
           />
           <Input
+            label="WhatsApp number (with country code)"
+            type="tel"
+            value={settings.profile.whatsappNumber}
+            onChange={(value) => updateProfile("whatsappNumber", value)}
+            placeholder="254716919055"
+            maxLength={24}
+            isRequired
+          />
+          <Input
             label="Studio location"
             value={settings.profile.location}
             onChange={(value) => updateProfile("location", value)}

@@ -25,10 +25,10 @@ The filesystem backend is intended for a single, persistent Node.js server. Verc
 
 1. Create a separate Supabase project for Alfie Studio. Do not reuse the MaryRoyal school project.
 2. In the new project's SQL Editor, run [`supabase/migrations/20261202000000_alfie_studio_backend.sql`](supabase/migrations/20261202000000_alfie_studio_backend.sql).
-3. In the Vercel `alfie` project, add `SUPABASE_URL` and `SUPABASE_SERVICE_ROLE_KEY` to Production, Preview and Development. Get these from the Alfie Supabase project's API settings. The service role key is a secret and must stay server-side.
+3. In the Vercel `alfie` project, add `SUPABASE_URL` and `SUPABASE_SECRET_KEY` to Production, Preview and Development. Get these from the Alfie Supabase project's API settings. The Supabase secret API key bypasses row-level security and must stay server-side.
 4. Redeploy. On first admin visit the server initializes the database and logs a one-time admin setup code. Read it from the Vercel runtime logs, then create the admin account at `/admin` with a unique password of at least 12 characters.
 
-The database table has RLS enabled and no access for anonymous or authenticated browser roles. The service role key stays server-side; admin mutations check the existing admin session, while the public API returns only portfolio fields. The public gallery bucket serves gallery images publicly; uploads remain behind the admin session and are restricted to JPEG, PNG, WebP and AVIF files up to 4 MB.
+The database table has RLS enabled and no access for anonymous or authenticated browser roles. The Supabase secret API key stays server-side; admin mutations check the existing admin session, while the public API returns only portfolio fields. The public gallery bucket serves gallery images publicly; uploads remain behind the admin session and are restricted to JPEG, PNG, WebP and AVIF files up to 4 MB.
 
 ## Production deployment
 

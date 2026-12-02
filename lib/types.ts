@@ -63,6 +63,7 @@ export interface StudioSettings {
   profile: {
     name: string;
     contactEmail: string;
+    whatsappNumber: string;
     location: string;
     instagramUrl: string;
     facebookUrl: string;

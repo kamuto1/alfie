@@ -94,6 +94,7 @@ export const seedStudioSettings: StudioSettings = {
   profile: {
     name: "Pix by Craft",
     contactEmail: "pixbycraft@gmail.com",
+    whatsappNumber: "254716919055",
     location: "Kenya",
     instagramUrl: "https://instagram.com/pix_by_craft",
     facebookUrl: "https://facebook.com/pix_by_craft",

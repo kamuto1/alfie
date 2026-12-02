@@ -36,6 +36,8 @@ export async function PUT(request: NextRequest) {
       || typeof profile.contactEmail !== "string"
       || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(profile.contactEmail.trim())
       || profile.contactEmail.trim().length > 254
+      || typeof profile.whatsappNumber !== "string"
+      || !/^\+?[\d\s().-]{8,24}$/.test(profile.whatsappNumber.trim())
       || typeof profile.location !== "string"
       || profile.location.trim().length > 120
       || typeof profile.instagramUrl !== "string"
@@ -79,6 +81,7 @@ export async function PUT(request: NextRequest) {
       profile: {
         name: profile.name.trim(),
         contactEmail: profile.contactEmail.trim().toLowerCase(),
+        whatsappNumber: profile.whatsappNumber.replace(/\D/g, ""),
         location: profile.location.trim(),
         instagramUrl,
         facebookUrl,

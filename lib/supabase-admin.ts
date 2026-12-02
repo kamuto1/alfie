@@ -43,17 +43,21 @@ type Database = {
 let client: ReturnType<typeof createClient<Database>> | undefined;
 
 export function isSupabaseConfigured() {
-  return Boolean(process.env.SUPABASE_URL && process.env.SUPABASE_SERVICE_ROLE_KEY);
+  return Boolean(process.env.SUPABASE_URL && getServerKey());
+}
+
+function getServerKey() {
+  return process.env.SUPABASE_SECRET_KEY ?? process.env.SUPABASE_SERVICE_ROLE_KEY;
 }
 
 export function getSupabaseAdmin() {
   const url = process.env.SUPABASE_URL;
-  const serviceRoleKey = process.env.SUPABASE_SERVICE_ROLE_KEY;
-  if (!url || !serviceRoleKey) {
-    throw new Error("Supabase is not configured. Set SUPABASE_URL and SUPABASE_SERVICE_ROLE_KEY.");
+  const serverKey = getServerKey();
+  if (!url || !serverKey) {
+    throw new Error("Supabase is not configured. Set SUPABASE_URL and SUPABASE_SECRET_KEY.");
   }
 
-  client ??= createClient<Database>(url, serviceRoleKey, {
+  client ??= createClient<Database>(url, serverKey, {
     auth: {
       autoRefreshToken: false,
       detectSessionInUrl: false,

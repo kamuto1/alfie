@@ -297,7 +297,7 @@ function BookingForm({ packages, settings }: { packages: StudioPackage[]; settin
       `Details: ${String(formData.get("notes") ?? "").trim()}`,
     ].join("\n");
 
-    window.location.assign(getWhatsAppHref(message));
+    window.location.assign(getWhatsAppHref(message, settings.profile.whatsappNumber));
   }
 
   if (availableRequestTypes.length === 0) {
@@ -308,7 +308,7 @@ function BookingForm({ packages, settings }: { packages: StudioPackage[]; settin
           The studio is not taking new requests right now.
         </h3>
         <p className="mt-4 text-body-regular text-text-secondary">For questions, message the studio on WhatsApp.</p>
-        <a href={getWhatsAppHref(`Hello ${settings.profile.name}, I have a question about photography.`)} target="_blank" rel="noreferrer" className="mt-5 inline-flex items-center gap-2 text-body-medium text-accent-700">
+        <a href={getWhatsAppHref(`Hello ${settings.profile.name}, I have a question about photography.`, settings.profile.whatsappNumber)} target="_blank" rel="noreferrer" className="mt-5 inline-flex items-center gap-2 text-body-medium text-accent-700">
           <RiWhatsappFill className="size-5" aria-hidden /> Message on WhatsApp
         </a>
       </div>
@@ -704,7 +704,7 @@ export function PortfolioSite() {
 
           <div className="mt-10 flex flex-wrap items-center gap-x-8 gap-y-4">
             <a
-              href={getWhatsAppHref(`Hello ${settings.profile.name}, I’d like to commission an Art by Alfie portrait.`)}
+              href={getWhatsAppHref(`Hello ${settings.profile.name}, I’d like to commission an Art by Alfie portrait.`, settings.profile.whatsappNumber)}
               target="_blank"
               rel="noreferrer"
               className="inline-flex items-center gap-2 rounded-full bg-text-white px-5 py-3 text-body-medium text-editorial-ink transition-colors hover:bg-text-white/85"
@@ -791,7 +791,7 @@ export function PortfolioSite() {
                 </ul>
                 <div className="flex items-center justify-between gap-4 lg:flex-col lg:items-end">
                   <p className="text-title-2-semibold text-text-primary">{formatKes(item.priceKes)}</p>
-                  <a href={getWhatsAppHref(`Hello ${settings.profile.name}, I’d like to ask about ${item.name}.`)} target="_blank" rel="noreferrer" className="inline-flex items-center gap-2 text-body-medium text-accent-700">
+                  <a href={getWhatsAppHref(`Hello ${settings.profile.name}, I’d like to ask about ${item.name}.`, settings.profile.whatsappNumber)} target="_blank" rel="noreferrer" className="inline-flex items-center gap-2 text-body-medium text-accent-700">
                     Ask about this <RiArrowRightUpLine className="size-4" aria-hidden />
                   </a>
                 </div>
@@ -832,7 +832,7 @@ export function PortfolioSite() {
               Share a date, a place or a small idea taking shape. Send your enquiry to the studio directly on WhatsApp.
             </p>
             <div className="mt-9 flex flex-col gap-4 border-t border-separator-border pt-6">
-              <a className="inline-flex items-center gap-3 text-body-medium text-text-primary" href={getWhatsAppHref(`Hello ${settings.profile.name}, I’d like to ask about a photography session.`)} target="_blank" rel="noreferrer">
+              <a className="inline-flex items-center gap-3 text-body-medium text-text-primary" href={getWhatsAppHref(`Hello ${settings.profile.name}, I’d like to ask about a photography session.`, settings.profile.whatsappNumber)} target="_blank" rel="noreferrer">
                 <RiWhatsappFill className="size-5 text-accent-700" aria-hidden /> Message us on WhatsApp
               </a>
               <a className="inline-flex items-center gap-3 text-body-medium text-text-primary" href="tel:+254716919055">
@@ -890,7 +890,7 @@ export function PortfolioSite() {
                 <a href={settings.profile.facebookUrl} target="_blank" rel="noreferrer" aria-label="Facebook" className="flex size-10 items-center justify-center rounded-full border border-border-button-default transition-colors hover:border-border-button-hover hover:text-text-primary">
                   <RiFacebookCircleFill className="size-5" aria-hidden />
                 </a>
-                <a href={getWhatsAppHref(`Hello ${settings.profile.name}, I’d like to enquire about a session.`)} target="_blank" rel="noreferrer" aria-label="WhatsApp" className="flex size-10 items-center justify-center rounded-full border border-border-button-default transition-colors hover:border-border-button-hover hover:text-text-primary">
+                <a href={getWhatsAppHref(`Hello ${settings.profile.name}, I’d like to enquire about a session.`, settings.profile.whatsappNumber)} target="_blank" rel="noreferrer" aria-label="WhatsApp" className="flex size-10 items-center justify-center rounded-full border border-border-button-default transition-colors hover:border-border-button-hover hover:text-text-primary">
                   <RiWhatsappFill className="size-5" aria-hidden />
                 </a>
               </div>
@@ -904,7 +904,7 @@ export function PortfolioSite() {
       </footer>
 
       <a
-        href={getWhatsAppHref(`Hello ${settings.profile.name}, I’d like to enquire about a photography session.`)}
+        href={getWhatsAppHref(`Hello ${settings.profile.name}, I’d like to enquire about a photography session.`, settings.profile.whatsappNumber)}
         target="_blank"
         rel="noreferrer"
         aria-label={`Chat with ${settings.profile.name} on WhatsApp`}

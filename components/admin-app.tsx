@@ -34,6 +34,7 @@ import { Pagination } from "@/components/base/pagination/pagination";
 import { formatKes } from "@/lib/format";
 import { getWhatsAppHref } from "@/lib/whatsapp";
 import type {
+  AddOn,
   Booking,
   BookingStatus,
   GalleryCategory,
@@ -48,6 +49,7 @@ type AdminSession = { authenticated: boolean; setupRequired: boolean };
 type StudioData = {
   gallery: GalleryItem[];
   packages: StudioPackage[];
+  addOns: AddOn[];
   bookings: Booking[];
   settings: StudioSettings | null;
 };
@@ -470,16 +472,26 @@ function PackagesPanel({
   setPackages,
   draftPackages,
   setDraftPackages,
+  addOns,
+  setAddOns,
+  draftAddOns,
+  setDraftAddOns,
   notify,
 }: {
   packages: StudioPackage[];
   setPackages: (packages: StudioPackage[]) => void;
   draftPackages: StudioPackage[];
   setDraftPackages: (packages: StudioPackage[]) => void;
+  addOns: AddOn[];
+  setAddOns: (addOns: AddOn[]) => void;
+  draftAddOns: AddOn[];
+  setDraftAddOns: (addOns: AddOn[]) => void;
   notify: (message: string, isError?: boolean) => void;
 }) {
   const [saving, setSaving] = useState(false);
+  const [savingAddOns, setSavingAddOns] = useState(false);
   const hasChanges = JSON.stringify(draftPackages) !== JSON.stringify(packages);
+  const addOnsChanged = JSON.stringify(draftAddOns) !== JSON.stringify(addOns);
 
   function updatePackage(id: string, update: Partial<StudioPackage>) {
     setDraftPackages(draftPackages.map((item) => item.id === id ? { ...item, ...update } : item));
@@ -497,6 +509,10 @@ function PackagesPanel({
     }]);
   }
 
+  function addExtra() {
+    setDraftAddOns([...draftAddOns, { id: `extra-custom-${crypto.randomUUID()}`, name: "New extra", priceKes: 0 }]);
+  }
+
   async function savePackages() {
     setSaving(true);
     try {
@@ -511,6 +527,23 @@ function PackagesPanel({
       notify(error instanceof Error ? error.message : "Package prices could not be saved.", true);
     } finally {
       setSaving(false);
+    }
+  }
+
+  async function saveAddOns() {
+    setSavingAddOns(true);
+    try {
+      await apiRequest("/api/admin/add-ons", {
+        method: "PUT",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ addOns: draftAddOns }),
+      });
+      setAddOns(draftAddOns);
+      notify("Optional extras and prices saved.");
+    } catch (error) {
+      notify(error instanceof Error ? error.message : "Optional extras could not be saved.", true);
+    } finally {
+      setSavingAddOns(false);
     }
   }
 
@@ -552,6 +585,30 @@ function PackagesPanel({
           </article>
         ))}
       </div> : <p className="rounded-2xl border border-border-button-default bg-background-primary-default px-5 py-10 text-center text-body-regular text-text-secondary">No packages yet. Add one when you are ready to take bookings.</p>}
+
+      <section className="space-y-4 rounded-3xl border border-border-button-default bg-background-primary-default p-5 sm:p-6">
+        <div className="flex flex-wrap items-end justify-between gap-4">
+          <div>
+            <p className="text-caption-1-medium text-text-secondary">Shown as optional choices on the enquiry form</p>
+            <h3 className="mt-1 text-title-3-semibold text-text-primary">Session and print extras</h3>
+            <p className="mt-1 text-body-regular text-text-secondary">{draftAddOns.length} extras · Prices shown in KES</p>
+          </div>
+          <div className="flex flex-wrap gap-2">
+            <Button variant="secondary" onClick={addExtra}>Add extra</Button>
+            <Button onClick={() => void saveAddOns()} disabled={savingAddOns || !addOnsChanged}>{savingAddOns ? "Saving…" : addOnsChanged ? "Save extras" : "Extras saved"}</Button>
+          </div>
+        </div>
+        {draftAddOns.length ? <div className="space-y-3">
+          {draftAddOns.map((item) => (
+            <div key={item.id} className="grid items-end gap-3 rounded-2xl bg-background-secondary-default p-4 sm:grid-cols-[minmax(0,1fr)_220px_auto]">
+              <Input label="Extra name" value={item.name} maxLength={80} onChange={(name) => setDraftAddOns(draftAddOns.map((extra) => extra.id === item.id ? { ...extra, name } : extra))} />
+              <Input label="Price (KES)" type="number" min={0} step={500} value={String(item.priceKes)} onChange={(value) => setDraftAddOns(draftAddOns.map((extra) => extra.id === item.id ? { ...extra, priceKes: Number(value) || 0 } : extra))} />
+              <Button size="small" variant="ghost" onClick={() => setDraftAddOns(draftAddOns.filter((extra) => extra.id !== item.id))}>Remove</Button>
+            </div>
+          ))}
+        </div> : <p className="rounded-2xl bg-background-secondary-default px-5 py-8 text-center text-body-regular text-text-secondary">No optional extras. Add one when you are ready to offer prints or other add-ons.</p>}
+        {addOnsChanged && <p role="status" className="text-caption-1-medium text-accent-700">You have unsaved extra changes.</p>}
+      </section>
     </div>
   );
 }
@@ -726,8 +783,9 @@ function pageTitle(view: StudioView) {
 
 export function AdminApp() {
   const [authState, setAuthState] = useState<"loading" | "setup" | "login" | "dashboard">("loading");
-  const [data, setData] = useState<StudioData>({ gallery: [], packages: [], bookings: [], settings: null });
+  const [data, setData] = useState<StudioData>({ gallery: [], packages: [], addOns: [], bookings: [], settings: null });
   const [packageDraft, setPackageDraft] = useState<StudioPackage[]>([]);
+  const [addOnDraft, setAddOnDraft] = useState<AddOn[]>([]);
   const [activeView, setActiveView] = useState<StudioView>("overview");
   const [notice, setNotice] = useState<{ message: string; error: boolean } | null>(null);
   const [loadingData, setLoadingData] = useState(false);
@@ -739,19 +797,22 @@ export function AdminApp() {
   const loadData = useCallback(async () => {
     setLoadingData(true);
     try {
-      const [galleryResult, packageResult, bookingResult, settingsResult] = await Promise.all([
+      const [galleryResult, packageResult, addOnResult, bookingResult, settingsResult] = await Promise.all([
         apiRequest<{ gallery: GalleryItem[] }>("/api/admin/gallery"),
         apiRequest<{ packages: StudioPackage[] }>("/api/admin/packages"),
+        apiRequest<{ addOns: AddOn[] }>("/api/admin/add-ons"),
         apiRequest<{ bookings: Booking[] }>("/api/admin/bookings"),
         apiRequest<{ settings: StudioSettings }>("/api/admin/settings"),
       ]);
       setData({
         gallery: galleryResult.gallery,
         packages: packageResult.packages,
+        addOns: addOnResult.addOns,
         bookings: bookingResult.bookings,
         settings: settingsResult.settings,
       });
       setPackageDraft(packageResult.packages);
+      setAddOnDraft(addOnResult.addOns);
     } catch (error) {
       notify(error instanceof Error ? error.message : "The studio dashboard could not be loaded.", true);
       if (error instanceof Error && error.message.includes("Sign in")) setAuthState("login");
@@ -804,8 +865,9 @@ export function AdminApp() {
     try {
       await apiRequest("/api/admin/session", { method: "DELETE" });
       setAuthState("login");
-      setData({ gallery: [], packages: [], bookings: [], settings: null });
+      setData({ gallery: [], packages: [], addOns: [], bookings: [], settings: null });
       setPackageDraft([]);
+      setAddOnDraft([]);
       notify("You have signed out of the studio.");
     } catch (error) {
       notify(error instanceof Error ? error.message : "The studio session could not be closed.", true);
@@ -874,7 +936,7 @@ export function AdminApp() {
           <main className="mt-5">
             {activeView === "overview" && <OverviewPanel data={data} />}
             {activeView === "gallery" && <GalleryPanel gallery={data.gallery} reload={loadData} notify={notify} />}
-            {activeView === "packages" && <PackagesPanel packages={data.packages} draftPackages={packageDraft} setDraftPackages={setPackageDraft} setPackages={(packages) => setData((current) => ({ ...current, packages }))} notify={notify} />}
+            {activeView === "packages" && <PackagesPanel packages={data.packages} draftPackages={packageDraft} setDraftPackages={setPackageDraft} setPackages={(packages) => setData((current) => ({ ...current, packages }))} addOns={data.addOns} draftAddOns={addOnDraft} setDraftAddOns={setAddOnDraft} setAddOns={(addOns) => setData((current) => ({ ...current, addOns }))} notify={notify} />}
             {activeView === "bookings" && <BookingsPanel bookings={data.bookings} setBookings={(bookings) => setData((current) => ({ ...current, bookings }))} notify={notify} />}
           </main>
           <footer className="px-2 py-6 text-caption-1-regular text-text-tertiary">Studio workspace · Prices shown in KES</footer>

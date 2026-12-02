@@ -79,6 +79,7 @@ export interface StudioSettings {
 export interface StudioStore {
   gallery: GalleryItem[];
   packages: StudioPackage[];
+  addOns: AddOn[];
   bookings: Booking[];
   settings: StudioSettings;
   admin: AdminCredentials | null;

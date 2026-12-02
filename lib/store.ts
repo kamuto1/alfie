@@ -2,7 +2,7 @@ import { createHash, randomBytes } from "node:crypto";
 import { mkdir, readFile, rename, unlink, writeFile } from "node:fs/promises";
 import path from "node:path";
 import { getSupabaseAdmin } from "./supabase-admin";
-import { seedGallery, seedPackages, seedStudioSettings } from "./seed";
+import { seedAddOns, seedGallery, seedPackages, seedStudioSettings } from "./seed";
 import type { StudioSettings, StudioStore } from "./types";
 
 const dataDirectory = path.join(process.cwd(), "studio-data");
@@ -47,6 +47,7 @@ async function ensureStore() {
     store = {
       gallery: seedGallery,
       packages: seedPackages,
+      addOns: seedAddOns,
       bookings: [],
       settings: structuredClone(seedStudioSettings),
       admin: null,
@@ -98,6 +99,7 @@ function createInitialStore() {
     store: {
       gallery: seedGallery,
       packages: seedPackages,
+      addOns: seedAddOns,
       bookings: [],
       settings: structuredClone(seedStudioSettings),
       admin: null,
@@ -178,6 +180,7 @@ export async function readStudioStore(): Promise<StudioStore> {
   const storedSettings = store.settings as Partial<StudioSettings> | undefined;
   return {
     ...store,
+    addOns: Array.isArray(store.addOns) ? store.addOns : seedAddOns,
     settings: {
       profile: { ...seedStudioSettings.profile, ...(storedSettings?.profile ?? {}) },
       bookingAvailability: {

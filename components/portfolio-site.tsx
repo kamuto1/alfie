@@ -260,7 +260,7 @@ function ImageLightbox({
   );
 }
 
-function BookingForm({ packages, settings }: { packages: StudioPackage[]; settings: StudioSettings }) {
+function BookingForm({ packages, addOns, settings }: { packages: StudioPackage[]; addOns: AddOn[]; settings: StudioSettings }) {
   const [requestType, setRequestType] = useState<RequestType>("Session Booking");
   const [category, setCategory] = useState<GalleryCategory>("Portraits");
   const [packageId, setPackageId] = useState(packages[0]?.id ?? "");
@@ -272,7 +272,7 @@ function BookingForm({ packages, settings }: { packages: StudioPackage[]; settin
     ...(settings.bookingAvailability.printOrders ? ["Print & Album Order" as const] : []),
   ];
   const selectedRequestType = availableRequestTypes.includes(requestType) ? requestType : availableRequestTypes[0];
-  const addOnTotal = seedAddOns
+  const addOnTotal = addOns
     .filter((addOn) => selectedAddOns.includes(addOn.id))
     .reduce((total, addOn) => total + addOn.priceKes, 0);
 
@@ -280,7 +280,7 @@ function BookingForm({ packages, settings }: { packages: StudioPackage[]; settin
     event.preventDefault();
     if (!selectedRequestType) return;
     const formData = new FormData(event.currentTarget);
-    const selectedAddOnNames = seedAddOns
+    const selectedAddOnNames = addOns
       .filter((addOn) => selectedAddOns.includes(addOn.id))
       .map((addOn) => `${addOn.name} (${formatKes(addOn.priceKes)})`);
     const totalKes = (selectedPackage?.priceKes ?? 0) + addOnTotal;
@@ -362,7 +362,7 @@ function BookingForm({ packages, settings }: { packages: StudioPackage[]; settin
         </Select>
         <div className="flex flex-col gap-3">
           <p className="text-body-medium text-text-primary">A little extra</p>
-          {seedAddOns.map((addOn: AddOn) => (
+          {addOns.map((addOn) => (
             <Checkbox
               key={addOn.id}
               isSelected={selectedAddOns.includes(addOn.id)}
@@ -406,6 +406,7 @@ function BookingForm({ packages, settings }: { packages: StudioPackage[]; settin
 export function PortfolioSite() {
   const [gallery, setGallery] = useState(seedGallery);
   const [packages, setPackages] = useState(seedPackages);
+  const [addOns, setAddOns] = useState(seedAddOns);
   const [settings, setSettings] = useState(seedStudioSettings);
   const [selectedCategory, setSelectedCategory] = useState<(typeof galleryFilters)[number]>("All work");
   const [visibleCount, setVisibleCount] = useState(INITIAL_VISIBLE);
@@ -423,12 +424,14 @@ export function PortfolioSite() {
         return response.json() as Promise<{
           gallery: GalleryItem[];
           packages: StudioPackage[];
+          addOns: AddOn[];
           settings: StudioSettings;
         }>;
       })
       .then((data) => {
         setGallery(data.gallery);
         setPackages(data.packages);
+        setAddOns(data.addOns);
         setSettings(data.settings);
         setSiteError("");
       })
@@ -856,7 +859,7 @@ export function PortfolioSite() {
               </p>
             </div>
           </div>
-          <BookingForm packages={packages} settings={settings} />
+          <BookingForm packages={packages} addOns={addOns} settings={settings} />
         </div>
       </section>
 

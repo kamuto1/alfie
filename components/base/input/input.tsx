@@ -261,6 +261,7 @@ export interface InputProps
       InputBaseProps,
       | "leadingIcon"
       | "trailingIcon"
+      | "trailingAddon"
       | "leadingAddon"
       | "fieldClassName"
       | "groupRef"
@@ -298,6 +299,7 @@ export function Input({
   step,
   leadingIcon,
   trailingIcon,
+  trailingAddon,
   leadingAddon,
   fieldClassName,
   ref,
@@ -337,6 +339,7 @@ export function Input({
             step={step}
             leadingIcon={leadingIcon}
             trailingIcon={trailingIcon}
+            trailingAddon={trailingAddon}
             leadingAddon={leadingAddon}
             fieldClassName={fieldClassName}
           />

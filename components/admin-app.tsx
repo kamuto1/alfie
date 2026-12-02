@@ -7,6 +7,8 @@ import {
   RiArrowRightUpLine,
   RiBankLine,
   RiCalendarLine,
+  RiEyeLine,
+  RiEyeOffLine,
   RiImageAiLine,
   RiLogoutBoxRLine,
   RiPriceTag3Line,
@@ -19,7 +21,7 @@ import {
 import { Button, ButtonLink } from "@/components/base/buttons/button";
 import { Checkbox } from "@/components/base/checkbox/checkbox";
 import { FileUpload } from "@/components/base/file-upload/file-upload";
-import { Input } from "@/components/base/input/input";
+import { Input, type InputProps } from "@/components/base/input/input";
 import {
   Table,
   TableBody,
@@ -67,6 +69,32 @@ const categoryItems = [
 const statusItems = ["New", "Confirmed", "Completed", "Cancelled"] as const;
 const statusOptions = statusItems.map((status) => ({ id: status, label: status }));
 const requestFilters: RequestFilter[] = ["All requests", "Session Booking", "Print & Album Order"];
+
+function RevealableSecretInput({
+  revealLabel,
+  ...props
+}: Omit<InputProps, "type" | "trailingAddon"> & { revealLabel: string }) {
+  const [visible, setVisible] = useState(false);
+  const EyeIcon = visible ? RiEyeOffLine : RiEyeLine;
+
+  return (
+    <Input
+      {...props}
+      type={visible ? "text" : "password"}
+      trailingAddon={(
+        <button
+          type="button"
+          onClick={() => setVisible((current) => !current)}
+          aria-label={`${visible ? "Hide" : "Show"} ${revealLabel}`}
+          aria-pressed={visible}
+          className="inline-flex size-7 shrink-0 items-center justify-center rounded-md text-foreground-icon-tertiary transition-colors hover:bg-background-secondary-hover hover:text-foreground-icon-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-border-focus-ring"
+        >
+          <EyeIcon className="size-5" aria-hidden="true" />
+        </button>
+      )}
+    />
+  );
+}
 
 const adminNavigation: DashboardNavItem[] = [
   { key: "overview", label: "Overview", icon: RiBankLine, href: "#overview" },
@@ -147,24 +175,24 @@ function AdminAuth({ setupRequired, onAuthenticated }: { setupRequired: boolean;
 
           <form onSubmit={submit} className="mt-8 space-y-5">
             {setupRequired && (
-              <Input
+              <RevealableSecretInput
                 label="One-time setup code"
                 name="setupCode"
-                type="password"
                 placeholder="Paste the code from the server terminal"
                 autoComplete="one-time-code"
                 isRequired
+                revealLabel="setup code"
               />
             )}
             <Input label="Studio email" name="email" type="email" placeholder="pixbycraft@gmail.com" autoComplete="username" isRequired />
-            <Input
+            <RevealableSecretInput
               label="Password"
               name="password"
-              type="password"
               placeholder={setupRequired ? "At least 12 characters" : "Your password"}
               autoComplete={setupRequired ? "new-password" : "current-password"}
               minLength={setupRequired ? 12 : undefined}
               isRequired
+              revealLabel="password"
             />
             {formError && <p role="alert" className="rounded-xl bg-background-tertiary-error px-4 py-3 text-body-medium text-text-error-primary">{formError}</p>}
             <Button type="submit" className="w-full" trailingIcon={RiArrowRightUpLine} disabled={submitting}>

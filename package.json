@@ -11,6 +11,7 @@
   "dependencies": {
     "@internationalized/date": "^3.12.4",
     "@remixicon/react": "^4.9.0",
+    "@supabase/supabase-js": "^2.120.0",
     "@vercel/functions": "^3.12.0",
     "motion": "^12.42.2",
     "next": "16.4.6",

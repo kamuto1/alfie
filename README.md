@@ -15,11 +15,20 @@ On first run, the server terminal prints a one-time admin setup code. Enter that
 
 ## Studio data
 
-Packages, gallery metadata, studio settings and the admin account are stored in `studio-data/studio.json`. Uploaded gallery images are saved in `public/uploads/`. Both locations are excluded from source control. Back up these directories before moving the application to a new machine.
+On a persistent Node.js host, packages, gallery metadata, studio settings and the admin account are stored in `studio-data/studio.json`; uploaded gallery images are saved in `public/uploads/`. On Vercel, those records use Supabase Postgres and photos use the `studio-gallery` Supabase Storage bucket.
 
 New booking and print-order enquiries open WhatsApp with the visitor's details and selections prefilled. The visitor must tap Send in WhatsApp. The app does not save new enquiries; existing historical entries may remain visible in the admin dashboard. The studio's WhatsApp destination is configured in `lib/whatsapp.ts`.
 
-The filesystem backend is intended for a single, persistent Node.js server. The Vercel deployment uses the bundled seed portfolio and WhatsApp enquiries; its admin editor is disabled until persistent storage is connected.
+The filesystem backend is intended for a single, persistent Node.js server. Vercel requires a separate Supabase project for persistent admin data and gallery uploads.
+
+### Connect the Vercel backend
+
+1. Create a separate Supabase project for Alfie Studio. Do not reuse the MaryRoyal school project.
+2. In the new project's SQL Editor, run [`supabase/migrations/20261202000000_alfie_studio_backend.sql`](supabase/migrations/20261202000000_alfie_studio_backend.sql).
+3. In the Vercel `alfie` project, add `SUPABASE_URL` and `SUPABASE_SERVICE_ROLE_KEY` to Production, Preview and Development. Get these from the Alfie Supabase project's API settings. The service role key is a secret and must stay server-side.
+4. Redeploy. On first admin visit the server initializes the database and logs a one-time admin setup code. Read it from the Vercel runtime logs, then create the admin account at `/admin` with a unique password of at least 12 characters.
+
+The database table has RLS enabled and no access for anonymous or authenticated browser roles. The service role key stays server-side; admin mutations check the existing admin session, while the public API returns only portfolio fields. The public gallery bucket serves gallery images publicly; uploads remain behind the admin session and are restricted to JPEG, PNG, WebP and AVIF files up to 4 MB.
 
 ## Production deployment
 
@@ -38,7 +47,7 @@ The included Docker setup runs one persistent Node.js instance and stores studio
 
 Check service health and startup output with `docker compose ps` and `docker compose logs studio`. HSTS should be enabled at the TLS proxy after HTTPS is confirmed.
 
-The Docker deployment is a persistent single-host Node.js server. Vercel serves the public portfolio from the bundled seed content; admin edits and owner uploads are disabled there until the JSON store and upload directory are migrated to managed persistent storage.
+The Docker deployment is a persistent single-host Node.js server. Vercel uses Supabase for durable studio settings and gallery data, and public Supabase Storage for the gallery files.
 
 ## Features
 

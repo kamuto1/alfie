@@ -7,6 +7,7 @@ import {
   RiArrowLeftLine,
   RiArrowRightLine,
   RiArrowRightUpLine,
+  RiArrowUpLine,
   RiCameraLine,
   RiCloseLine,
   RiFacebookCircleFill,
@@ -412,6 +413,7 @@ export function PortfolioSite() {
   const [visibleCount, setVisibleCount] = useState(INITIAL_VISIBLE);
   const [lightbox, setLightbox] = useState<{ items: GalleryItem[]; index: number } | null>(null);
   const [siteError, setSiteError] = useState("");
+  const [showBackToTop, setShowBackToTop] = useState(false);
   const [heroSlideId, setHeroSlideId] = useState<string | null>(
     () => seedGallery.find((item) => item.featured && item.category !== artCategory)?.id ?? null,
   );
@@ -440,6 +442,14 @@ export function PortfolioSite() {
         setSiteError(error instanceof Error ? error.message : "The live studio collection could not be loaded.");
       });
     return () => controller.abort();
+  }, []);
+
+  useEffect(() => {
+    const updateBackToTopVisibility = () => setShowBackToTop(window.scrollY > 480);
+
+    updateBackToTopVisibility();
+    window.addEventListener("scroll", updateBackToTopVisibility, { passive: true });
+    return () => window.removeEventListener("scroll", updateBackToTopVisibility);
   }, []);
 
   const heroIds = useMemo(
@@ -916,6 +926,20 @@ export function PortfolioSite() {
       >
         <RiWhatsappFill className="size-6" aria-hidden />
       </a>
+      {showBackToTop && (
+        <button
+          type="button"
+          onClick={() => window.scrollTo({
+            top: 0,
+            behavior: window.matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth",
+          })}
+          aria-label="Back to top"
+          title="Back to top"
+          className="fixed bottom-24 right-5 z-40 inline-flex size-12 items-center justify-center rounded-full border border-border-button-default bg-background-primary-default text-text-primary shadow-xl transition-transform hover:-translate-y-0.5 hover:bg-background-secondary-hover focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-border-focus-ring focus-visible:ring-offset-2 sm:bottom-28 sm:right-7"
+        >
+          <RiArrowUpLine className="size-5" aria-hidden />
+        </button>
+      )}
       {lightbox && (
         <ImageLightbox
           key={`${lightbox.items[0]?.id ?? "empty"}-${lightbox.index}`}
